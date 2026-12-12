@@ -292,6 +292,15 @@ else
 	@echo "  pnpm not installed — skipping OpenAPI bundling."
 endif
 
+.PHONY: db-generate
+db-generate: ## Regenerate the ORM adapters from the declarative schema
+	@cd $(ROOT) && node scripts/generate-orm.mjs
+	@cd $(GO_DIR) && GOWORK=off GOFLAGS=-mod=mod go run entgo.io/ent/cmd/ent generate ./ent/schema
+
+.PHONY: db-lint
+db-lint: ## Assert that the application code contains no hand-written SQL
+	@cd $(ROOT) && node scripts/check-no-raw-sql.mjs
+
 .PHONY: contracts-lint
 contracts-lint: ## Lint the API contracts
 ifeq ($(HAVE_BUF),1)
@@ -443,7 +452,7 @@ endif
 # --- CI -------------------------------------------------------------------
 
 .PHONY: ci
-ci: contracts-lint module-validate module-parity build lint typecheck test ## Run the full CI pipeline locally
+ci: contracts-lint module-validate module-parity db-lint build lint typecheck test ## Run the full CI pipeline locally
 	@echo "==> CI pipeline passed"
 
 .PHONY: clean

@@ -1,0 +1,86 @@
+{
+  "name": "craft",
+  "tables": [
+    {
+      "name": "users",
+      "module": "users",
+      "description": "Users of the platform.",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "notNull": true,
+          "default": "gen_random_uuid()",
+          "description": "Primary key.",
+          "primaryKey": true
+        },
+        {
+          "name": "email",
+          "type": "varchar",
+          "length": 320,
+          "notNull": true,
+          "unique": true,
+          "description": "Login address."
+        },
+        {
+          "name": "display_name",
+          "type": "varchar",
+          "length": 200,
+          "notNull": true,
+          "description": "Human-readable name."
+        },
+        {
+          "name": "status",
+          "type": "varchar",
+          "length": 32,
+          "notNull": true,
+          "default": "'active'",
+          "description": "One of active, suspended or deleted."
+        },
+        {
+          "name": "roles",
+          "type": "jsonb",
+          "nullable": true,
+          "default": "'{}'",
+          "description": "Roles held by the user."
+        },
+        {
+          "name": "metadata",
+          "type": "jsonb",
+          "nullable": true,
+          "description": "Free-form attributes."
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "notNull": true,
+          "default": "now()",
+          "description": "Creation timestamp."
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "notNull": true,
+          "default": "now()",
+          "description": "Last update timestamp."
+        }
+      ],
+      "indexes": [
+        {
+          "name": "users_status_idx",
+          "columns": [
+            "status"
+          ],
+          "method": "btree"
+        },
+        {
+          "name": "users_created_at_idx",
+          "columns": [
+            "created_at"
+          ],
+          "method": "btree"
+        }
+      ]
+    }
+  ]
+}

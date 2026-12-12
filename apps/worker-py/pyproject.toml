@@ -15,6 +15,8 @@ dependencies = [
     "opentelemetry-exporter-otlp-proto-http==1.46.1",
     "structlog==26.1.0",
     "pyyaml==6.0.4",
+    "sqlalchemy[asyncio]==2.1.10",
+    "asyncpg==0.32.0",
 ]
 
 [dependency-groups]
@@ -37,6 +39,7 @@ testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-q"
 asyncio_default_fixture_loop_scope = "function"
+asyncio_mode = "auto"
 
 [tool.ruff]
 line-length = 100
@@ -48,6 +51,9 @@ ignore = ["ANN401"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["ANN201", "ANN001"]
+# The generated model is produced from the declarative schema, so its
+# imports and line lengths are the generator's concern, not the linter's.
+"src/craft_worker/db/models_generated.py" = ["F401", "E501", "RUF012"]
 
 [tool.ruff.format]
 quote-style = "double"

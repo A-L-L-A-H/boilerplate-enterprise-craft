@@ -28,6 +28,7 @@ apps/
 packages/
   contracts-openapi/  OpenAPI 3.1 public contract
   contracts-proto/    Protobuf definitions + buf codegen
+  db-contracts/      The declarative schema: one JSON source for all four ORMs
   module-manifest/    The module contract: JSON Schema, validator, dependency resolver
   module-sdk/         TypeScript module SDK and registry
   ts-config/          Shared tsconfig bases
@@ -115,6 +116,32 @@ manifest that passes in one service cannot fail in another.
 See [`docs/modules/authoring.md`](docs/modules/authoring.md) for the full
 contract and [`docs/adr/0002-orm-plugin-architecture.md`](docs/adr/0002-orm-plugin-architecture.md)
 for the reasoning behind it.
+
+## Persistence
+
+The database schema is declared once, in a language-neutral form, and each
+runtime translates it into its own ORM's schema objects:
+
+| Runtime  | ORM                | Reconciliation                    |
+| -------- | ------------------ | --------------------------------- |
+| TypeScript | Drizzle 0.45.4  | `CREATE TABLE IF NOT EXISTS`      |
+| Go      | Ent 0.14.6        | `client.Schema.Create`            |
+| Python  | SQLAlchemy 2.1.10  | `MetaData.create_all`             |
+| Rust    | SeaORM 1.1.20      | `Schema::create_table_from_entity` |
+
+There are **no migration files**. A missing table is created, a missing
+column is added, and nothing is dropped — so a service starts against an
+empty database, and starts again against the same database without
+changing it. Destructive changes stay a deliberate, separate operation.
+
+Every query goes through the query builder, so values are always
+parameterised. A CI check asserts that the application code contains no
+hand-written SQL.
+
+```bash
+make db-generate   # regenerate the ORM adapters from the declaration
+make db-lint       # assert no hand-written SQL
+```
 
 ## Observability
 

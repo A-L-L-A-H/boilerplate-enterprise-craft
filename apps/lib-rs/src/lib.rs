@@ -5,6 +5,7 @@
 //! deliberately framework-light so it can be embedded in binaries, CLIs
 //! or WASM targets.
 
+pub mod db;
 pub mod domain;
 pub mod http;
 pub mod module;
