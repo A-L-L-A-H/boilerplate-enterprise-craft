@@ -1,0 +1,23 @@
+# Redocly configuration for the public OpenAPI contract.
+#
+# The contract is linted in CI; a failure here blocks the merge.
+
+apis:
+  craft:
+    root: packages/contracts-openapi/openapi.yaml
+
+extends:
+  - recommended
+
+rules:
+  # Local development servers are intentionally absent from the published
+  # contract; the local URL is documented in the README instead.
+  no-server-example.com: off
+  # Every operation documents its 4XX behaviour explicitly.
+  operation-4xx-response: error
+  # Security requirements are declared globally and referenced per-operation.
+  security-defined: error
+  # The platform is proprietary, so a LicenseRef identifier is used.
+  info-license-strict: error
+  no-unused-components: error
+  no-invalid-media-type-examples: error

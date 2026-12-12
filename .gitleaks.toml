@@ -1,0 +1,35 @@
+title = "Craft gitleaks configuration"
+
+# Gitleaks is configured to fail the build on any finding. The allowlist
+# below only covers non-secret patterns that legitimately match a generic
+# rule (documentation examples, test fixtures, lockfile hashes).
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Non-secret patterns that are safe to ignore"
+paths = [
+  '''(^|/)pnpm-lock\.yaml$''',
+  '''(^|/)go\.sum$''',
+  '''(^|/)Cargo\.lock$''',
+  '''(^|/)uv\.lock$''',
+  '''(^|/)packages/contracts-proto/gen/''',
+  '''\.gitleaks\.toml$''',
+]
+
+regexes = [
+  # Example keys used in documentation and test fixtures.
+  { path = '''docs/.*''', regex = '''AKIA[0-9A-Z]{16}''' },
+  { path = '''tests/.*''', regex = '''(?i)(secret|password|token)\s*[:=]\s*['"][a-z0-9_]{4,}['"]''' },
+]
+
+[allowlist.stopwords]
+stopwords = [
+  "example",
+  "placeholder",
+  "changeme",
+  "your-token-here",
+  "dummy",
+  "fake",
+]

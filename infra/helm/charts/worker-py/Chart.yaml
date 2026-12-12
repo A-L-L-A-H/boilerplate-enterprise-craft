@@ -1,0 +1,9 @@
+apiVersion: v2
+name: worker-py
+description: Craft worker-py service
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+maintainers:
+  - name: Craft Platform Team
+    email: platform@craft.local

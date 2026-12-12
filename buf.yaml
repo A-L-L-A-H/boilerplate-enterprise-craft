@@ -1,0 +1,12 @@
+version: v2
+modules:
+  - path: packages/contracts-proto/proto
+lint:
+  use:
+    - STANDARD
+  except:
+    - PACKAGE_VERSION_SUFFIX
+  disallow_comment_ignores: true
+breaking:
+  use:
+    - FILE

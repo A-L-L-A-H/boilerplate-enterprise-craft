@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "chart.fullname" . }}
+  labels:
+    {{- include "chart.labels" . | nindent 4 }}
+data:
+  SERVICE_NAME: {{ .Values.env.SERVICE_NAME | quote }}
+  SERVICE_VERSION: {{ .Values.env.SERVICE_VERSION | quote }}
+  DEPLOYMENT_ENVIRONMENT: {{ .Values.env.DEPLOYMENT_ENVIRONMENT | quote }}
+  LOG_LEVEL: {{ .Values.env.LOG_LEVEL | quote }}
+  PORT: {{ .Values.env.PORT | quote }}

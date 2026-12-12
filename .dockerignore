@@ -1,0 +1,33 @@
+# Build context exclusions. Keeping the context small speeds up builds
+# and prevents secrets or local artefacts from entering the image.
+
+.git/
+.github/
+.gitignore
+.dockerignore
+
+**/node_modules/
+**/dist/
+**/build/
+**/coverage/
+**/.turbo/
+**/*.tsbuildinfo
+
+**/.venv/
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/.ruff_cache/
+
+target/
+**/coverage.out
+# Build output directories only; Cargo binary sources live in src/bin/.
+**/dist/bin/
+apps/*/bin/
+
+infra/terraform/.terraform/
+infra/terraform/*.tfstate*
+
+docs/
+*.md
+!README.md

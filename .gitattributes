@@ -1,0 +1,9 @@
+# Normalise line endings across platforms.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.pdf binary
+*.so binary
+*.node binary

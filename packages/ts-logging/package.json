@@ -1,0 +1,33 @@
+{
+  "name": "@craft/ts-logging",
+  "version": "0.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b",
+    "clean": "rm -rf dist .turbo *.tsbuildinfo",
+    "typecheck": "tsc -b",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "1.10.0",
+    "pino": "10.4.0"
+  },
+  "devDependencies": {
+    "@craft/ts-config": "workspace:*",
+    "@craft/ts-utils": "workspace:*",
+    "typescript": "7.0.2"
+  }
+}

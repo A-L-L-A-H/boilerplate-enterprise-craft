@@ -1,0 +1,9 @@
+apiVersion: v2
+name: api-go
+description: Craft api-go service
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+maintainers:
+  - name: Craft Platform Team
+    email: platform@craft.local

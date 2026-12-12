@@ -1,0 +1,24 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# Keep the workspace deterministic across developer machines and CI.
+# Every tool version is pinned in .mise.toml; this file only governs
+# dependency resolution semantics.
+minimumReleaseAgeExclude:
+  - "@changesets/cli@3.2.0"
+  - "@changesets/write@1.1.1"
+  - "@redocly/cli@2.91.0"
+  - eslint-scope@9.1.3
+  - eslint@10.17.0
+
+nodeLinker: isolated
+
+# Native/compiled dependencies that are allowed to run install scripts.
+# pnpm 12 uses `allowBuilds`; `onlyBuiltDependencies` is the pre-12 key.
+allowBuilds:
+  "@node-rs/argon2": true
+  esbuild: true
+  prisma: true
+  "@prisma/engines": true
+  protobufjs: true

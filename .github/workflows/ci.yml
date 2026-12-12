@@ -1,0 +1,252 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Cancel superseded runs on the same ref.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
+  CARGO_TERM_COLOR: always
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  contracts:
+    name: API contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .mise.toml
+          cache: pnpm
+
+      - uses: pnpm/action-setup@v5
+        with:
+          version: 12.29.0
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Cache buf
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/buf
+          key: buf-${{ hashFiles('buf.yaml', 'buf.gen.yaml', 'packages/contracts-proto/proto/**') }}
+
+      - name: Install buf
+        run: |
+          curl -fsSL -o /usr/local/bin/buf \
+            "https://github.com/bufbuild/buf/releases/download/v1.76.0/buf-Linux-x86_64"
+          chmod +x /usr/local/bin/buf
+
+      - name: Install protoc plugins
+        run: |
+          npm install -g @bufbuild/protoc-gen-es@2.10.0
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
+
+      - name: Lint protobuf
+        run: buf lint
+
+      - name: Check protobuf formatting
+        run: buf format --diff --exit-code
+
+      - name: Detect breaking protobuf changes
+        run: buf breaking --against '.git#branch=main'
+
+      - name: Lint OpenAPI
+        run: npx @redocly/cli lint
+
+      - name: Detect breaking OpenAPI changes
+        run: |
+          git fetch origin main --depth=1
+          npx @redocly/cli diff \
+            packages/contracts-openapi/openapi.yaml \
+            origin/main:packages/contracts-openapi/openapi.yaml
+
+  typescript:
+    name: TypeScript
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .mise.toml
+          cache: pnpm
+
+      - uses: pnpm/action-setup@v5
+        with:
+          version: 12.29.0
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Cache turbo
+        uses: actions/cache@v5
+        with:
+          path: .turbo
+          key: turbo-${{ github.sha }}
+          restore-keys: turbo-
+
+      - name: Type check
+        run: pnpm run typecheck
+
+      - name: Lint
+        run: pnpm run lint
+
+      - name: Test
+        run: pnpm run test
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: turbo-logs
+          path: .turbo/runs
+          retention-days: 7
+
+  go:
+    name: Go
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api-go
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: apps/api-go/go.mod
+          cache-dependency-path: apps/api-go/go.sum
+
+      - name: Build
+        run: go build ./...
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Check formatting
+        run: test -z "$(gofmt -l .)" || (echo "gofmt needed:"; gofmt -l .; exit 1)
+
+      - name: Test
+        run: go test ./... -race -coverprofile=coverage.out -covermode=atomic
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: go-coverage
+          path: apps/api-go/coverage.out
+          retention-days: 7
+
+  python:
+    name: Python
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/worker-py
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.15"
+          enable-cache: true
+          python-version: "3.15"
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Check formatting
+        run: uv run ruff format --check .
+
+      - name: Test
+        run: uv run pytest --cov --cov-report=xml --cov-report=term
+
+  rust:
+    name: Rust
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/lib-rs
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.1"
+          components: clippy, rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/lib-rs
+
+      - name: Build
+        run: cargo build --workspace --locked
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Check formatting
+        run: cargo fmt --all --check
+
+      - name: Test
+        run: cargo test --workspace --locked
+
+  build-images:
+    name: Container images
+    runs-on: ubuntu-latest
+    needs: [typescript, go, python, rust]
+    strategy:
+      matrix:
+        include:
+          - service: api-ts
+            dockerfile: infra/docker/api-ts.Dockerfile
+          - service: api-go
+            dockerfile: infra/docker/api-go.Dockerfile
+          - service: worker-py
+            dockerfile: infra/docker/worker-py.Dockerfile
+          - service: lib-rs
+            dockerfile: infra/docker/lib-rs.Dockerfile
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: ghcr.io/${{ github.repository }}/${{ matrix.service }}
+          tags: |
+            type=sha
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: false
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}

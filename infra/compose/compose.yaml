@@ -1,0 +1,187 @@
+# Craft local development stack.
+#
+# Ports 80/443 are served by the host's Traefik instance, which
+# discovers services through the Docker provider using the labels below.
+# The host-published ports use the 808x range to avoid clashing.
+
+name: craft
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: craft
+      POSTGRES_PASSWORD: craft
+      POSTGRES_DB: craft
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U craft -d craft"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - craft
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - craft
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.142.0
+    restart: unless-stopped
+    command: ["--config=/etc/otel/config.yaml"]
+    volumes:
+      - ./otel-collector.yaml:/etc/otel/config.yaml:ro
+    ports:
+      - "4317:4317" # OTLP gRPC
+      - "4318:4318" # OTLP HTTP
+      - "8889:8889" # Prometheus metrics
+    networks:
+      - craft
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.76.0
+    restart: unless-stopped
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "16686:16686" # Jaeger UI
+    networks:
+      - craft
+
+  api-ts:
+    build:
+      context: ../..
+      dockerfile: infra/docker/api-ts.Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      SERVICE_NAME: api-ts
+      SERVICE_VERSION: 0.1.0
+      DEPLOYMENT_ENVIRONMENT: local
+      LOG_LEVEL: debug
+      PORT: "8090"
+      HOST: 0.0.0.0
+      DATABASE_URL: postgres://craft:craft@postgres:5432/craft
+      REDIS_URL: redis://redis:6379
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+    ports:
+      - "8090:8090"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      otel-collector:
+        condition: service_started
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.api-ts.rule=Host(`api-ts.localhost`)"
+      - "traefik.http.services.api-ts.loadbalancer.server.port=8090"
+    networks:
+      - craft
+
+  api-go:
+    build:
+      context: ../..
+      dockerfile: infra/docker/api-go.Dockerfile
+    restart: unless-stopped
+    environment:
+      SERVICE_NAME: api-go
+      SERVICE_VERSION: 0.1.0
+      DEPLOYMENT_ENVIRONMENT: local
+      LOG_LEVEL: debug
+      PORT: "8081"
+      HOST: 0.0.0.0
+      DATABASE_URL: postgres://craft:craft@postgres:5432/craft
+      REDIS_URL: redis://redis:6379
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      otel-collector:
+        condition: service_started
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.api-go.rule=Host(`api-go.localhost`)"
+      - "traefik.http.services.api-go.loadbalancer.server.port=8081"
+    networks:
+      - craft
+
+  worker-py:
+    build:
+      context: ../..
+      dockerfile: infra/docker/worker-py.Dockerfile
+    restart: unless-stopped
+    environment:
+      SERVICE_NAME: worker-py
+      SERVICE_VERSION: 0.1.0
+      DEPLOYMENT_ENVIRONMENT: local
+      LOG_LEVEL: debug
+      PORT: "8082"
+      HOST: 0.0.0.0
+      DATABASE_URL: postgres://craft:craft@postgres:5432/craft
+      REDIS_URL: redis://redis:6379
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      otel-collector:
+        condition: service_started
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.worker-py.rule=Host(`worker-py.localhost`)"
+      - "traefik.http.services.worker-py.loadbalancer.server.port=8082"
+    networks:
+      - craft
+
+  lib-rs:
+    build:
+      context: ../..
+      dockerfile: infra/docker/lib-rs.Dockerfile
+    restart: unless-stopped
+    environment:
+      SERVICE_NAME: lib-rs
+      SERVICE_VERSION: 0.1.0
+      DEPLOYMENT_ENVIRONMENT: local
+      PORT: "8083"
+      HOST: 0.0.0.0
+      RUST_LOG: debug
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+    ports:
+      - "8083:8083"
+    depends_on:
+      otel-collector:
+        condition: service_started
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.lib-rs.rule=Host(`lib-rs.localhost`)"
+      - "traefik.http.services.lib-rs.loadbalancer.server.port=8083"
+    networks:
+      - craft
+
+volumes:
+  postgres-data:
+  redis-data:
+
+networks:
+  craft:
+    driver: bridge

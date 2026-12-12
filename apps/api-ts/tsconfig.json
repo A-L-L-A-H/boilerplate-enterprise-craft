@@ -1,0 +1,12 @@
+{
+  "extends": "@craft/ts-config/service.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src",
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/**/*.test.ts"],
+  "references": [{ "path": "../../packages/ts-utils" }, { "path": "../../packages/ts-logging" }]
+}

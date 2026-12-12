@@ -1,0 +1,59 @@
+syntax = "proto3";
+
+package craft.v1;
+
+option go_package = "github.com/craft/mono/packages/contracts-proto/gen/go/craft/v1;craftv1";
+
+// Money is an integer amount in the currency's minor unit (e.g. cents).
+// Floating point is deliberately avoided for financial correctness.
+message Money {
+  // ISO-4217 currency code, e.g. "USD", "IDR".
+  string currency_code = 1;
+  // Amount in minor units.
+  int64 amount = 2;
+}
+
+message HealthStatus {
+  // One of: SERVING, NOT_SERVING, DEGRADED.
+  string status = 1;
+  // Optional human-readable detail.
+  string detail = 2;
+  // Server-reported unix timestamp in milliseconds.
+  int64 observed_at_unix_ms = 3;
+}
+
+message HealthResponse {
+  HealthStatus status = 1;
+  // Component name, e.g. "postgres", "redis".
+  string component = 2;
+}
+
+message PaginationRequest {
+  // Maximum number of items to return.
+  int32 page_size = 1;
+  // Opaque cursor returned by the previous page.
+  string page_token = 2;
+}
+
+message PaginationResponse {
+  // Opaque cursor to pass into the next request.
+  string next_page_token = 1;
+  // Total number of items if known, otherwise 0.
+  int64 total_size = 2;
+}
+
+message ErrorResponse {
+  // Stable, machine-readable error code, e.g. "USER_NOT_FOUND".
+  string code = 1;
+  // Human-readable message, safe to surface to end users.
+  string message = 2;
+  // Correlation id for log/trace lookup.
+  string request_id = 3;
+  // Field-level validation details, when applicable.
+  repeated ErrorDetail details = 4;
+}
+
+message ErrorDetail {
+  string field = 1;
+  string description = 2;
+}

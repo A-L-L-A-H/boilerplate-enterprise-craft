@@ -1,0 +1,60 @@
+# --- Node / TypeScript -----------------------------------------------------
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+.turbo/
+.npmrc.local
+
+# --- Go ---------------------------------------------------------------------
+apps/api-go/bin/
+apps/api-go/coverage.out
+*.test
+
+# --- Python -----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# --- Rust -------------------------------------------------------------------
+target/
+**/*.rs.bk
+
+# --- Generated code ---------------------------------------------------------
+# Protobuf output for TypeScript and Python is regenerated from the .proto
+# sources in CI. The Go output is committed, following Go conventions.
+packages/contracts-proto/gen/ts/
+packages/contracts-proto/gen/python/
+packages/contracts-openapi/dist/
+
+# --- Terraform --------------------------------------------------------------
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl
+!*.example.tfstate
+crash.log
+
+# --- Local configuration and secrets ----------------------------------------
+.env
+.env.local
+*.pem
+*.key
+!infra/**/*.example
+
+# --- Editors and OS ---------------------------------------------------------
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+.DS_Store
+Thumbs.db
+
+# Local tooling metadata
+.xkcode/

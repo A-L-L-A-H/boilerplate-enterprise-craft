@@ -1,0 +1,9 @@
+apiVersion: v2
+name: lib-rs
+description: Craft lib-rs service
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+maintainers:
+  - name: Craft Platform Team
+    email: platform@craft.local

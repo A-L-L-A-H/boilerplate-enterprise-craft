@@ -1,0 +1,40 @@
+{
+  "name": "craft",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Craft \u2014 enterprise polyglot monorepo foundation",
+  "license": "UNLICENSED",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=26.15.0 <27"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "lint": "node scripts/lint-ts.mjs lint",
+    "lint:oxlint": "oxlint apps packages",
+    "lint:eslint": "eslint apps packages",
+    "typecheck": "turbo run typecheck",
+    "format": "node scripts/lint-ts.mjs format",
+    "format:oxfmt": "oxfmt apps packages",
+    "format:prettier": "prettier --write apps packages",
+    "dev": "turbo run dev --parallel",
+    "clean": "turbo run clean && rm -rf node_modules",
+    "changeset": "changeset",
+    "release": "changeset publish"
+  },
+  "devDependencies": {
+    "@changesets/cli": "3.2.0",
+    "@changesets/config": "4.1.0",
+    "@redocly/cli": "2.91.0",
+    "@types/node": "26.6.12",
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0",
+    "prettier": "3.10.2",
+    "turbo": "2.11.14",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "@craft/eslint-config": "workspace:*"
+  },
+  "type": "module"
+}
