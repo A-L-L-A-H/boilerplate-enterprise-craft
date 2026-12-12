@@ -76,6 +76,48 @@ jobs:
             packages/contracts-openapi/openapi.yaml \
             origin/main:packages/contracts-openapi/openapi.yaml
 
+  modules:
+    name: Module contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .mise.toml
+          cache: pnpm
+
+      - uses: pnpm/action-setup@v5
+        with:
+          version: 12.29.0
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: apps/api-go/go.mod
+          cache-dependency-path: apps/api-go/go.sum
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.15"
+          enable-cache: true
+          python-version: "3.15"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.1"
+
+      - name: Check the manifests against the JSON Schema
+        run: node scripts/module-schema-check.mjs modules
+
+      - name: Validate the manifests in every runtime
+        run: make module-validate
+
+      - name: Assert the runtimes judge a manifest identically
+        run: node scripts/module-parity.mjs
+
   typescript:
     name: TypeScript
     runs-on: ubuntu-latest

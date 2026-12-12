@@ -1,0 +1,251 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://craft.local/schemas/module.schema.json",
+  "title": "Craft Module Manifest",
+  "description": "Declarative contract for a Craft module. This is the single way a module declares what it provides, what it needs and the objectives it is held to. Every Craft runtime validates manifests against this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "version", "platform", "provides"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Stable, unique identifier. Lower kebab-case.",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+      "minLength": 2,
+      "maxLength": 64
+    },
+    "version": {
+      "type": "string",
+      "description": "Semantic version of the module itself.",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$"
+    },
+    "platform": {
+      "type": "string",
+      "description": "Compatible platform version range. Supports the comparison operators npm uses.",
+      "pattern": "^\\s*[\\^~><=v\\d\\.\\s|]*$",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "maintainers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "email": { "type": "string", "format": "email" }
+        }
+      }
+    },
+    "provides": {
+      "type": "array",
+      "description": "Capabilities this module contributes to the platform.",
+      "items": {
+        "type": "string",
+        "enum": ["http.routes", "db.tables", "jobs", "events", "policies", "cli.commands"]
+      },
+      "uniqueItems": true,
+      "minItems": 1
+    },
+    "requires": {
+      "type": "array",
+      "description": "Ids of modules that must be registered before this one. Resolved in topological order.",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+      },
+      "uniqueItems": true,
+      "default": []
+    },
+    "config": {
+      "type": "array",
+      "description": "Configuration keys the module reads from the environment or platform config.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "type"],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]*$",
+            "maxLength": 64
+          },
+          "type": {
+            "type": "string",
+            "enum": ["string", "integer", "number", "boolean", "array", "object"]
+          },
+          "default": {},
+          "required": {
+            "type": "boolean",
+            "default": false
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "secret": {
+            "type": "boolean",
+            "description": "When true the value is read from the secret store and never logged.",
+            "default": false
+          }
+        }
+      },
+      "default": []
+    },
+    "slo": {
+      "type": "object",
+      "description": "Objectives this module is held to. Alerting rules are derived from these declarations.",
+      "additionalProperties": false,
+      "required": ["availability", "latency"],
+      "properties": {
+        "availability": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["target"],
+          "properties": {
+            "target": {
+              "type": "number",
+              "description": "Fraction of requests that must succeed.",
+              "minimum": 0.9,
+              "maximum": 1
+            },
+            "window": {
+              "type": "string",
+              "description": "Rolling evaluation window, e.g. 30d.",
+              "pattern": "^\\d+[smhdwy]$",
+              "default": "30d"
+            }
+          }
+        },
+        "latency": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["target", "threshold_ms"],
+          "properties": {
+            "target": {
+              "type": "number",
+              "description": "Fraction of requests that must complete within the threshold.",
+              "minimum": 0.5,
+              "maximum": 1
+            },
+            "threshold_ms": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 600000
+            }
+          }
+        }
+      }
+    },
+    "routes": {
+      "type": "array",
+      "description": "HTTP routes the module contributes. Used to cross-check the implementation against the public OpenAPI contract.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["method", "path"],
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": ["get", "post", "put", "patch", "delete"]
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^/",
+            "maxLength": 200
+          },
+          "operation_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9]*$",
+            "maxLength": 64
+          },
+          "auth": {
+            "type": "boolean",
+            "description": "Whether the route requires an authenticated principal. Health probes set this to false.",
+            "default": true
+          },
+          "scopes": {
+            "type": "array",
+            "items": { "type": "string" },
+            "uniqueItems": true,
+            "default": []
+          }
+        }
+      },
+      "default": []
+    },
+    "tables": {
+      "type": "array",
+      "description": "Tables the module owns. The platform reconciles the database against this declaration; no migration files exist.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "maxLength": 63
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      },
+      "default": []
+    },
+    "jobs": {
+      "type": "array",
+      "description": "Background jobs the module schedules.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "schedule"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+            "maxLength": 64
+          },
+          "schedule": {
+            "type": "string",
+            "description": "Cron expression.",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      },
+      "default": []
+    },
+    "events": {
+      "type": "array",
+      "description": "Event types the module publishes or subscribes to.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+$",
+            "maxLength": 128
+          },
+          "publishes": { "type": "boolean", "default": false },
+          "subscribes": { "type": "boolean", "default": false },
+          "description": { "type": "string", "maxLength": 200 }
+        }
+      },
+      "default": []
+    }
+  }
+}

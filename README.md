@@ -28,9 +28,12 @@ apps/
 packages/
   contracts-openapi/  OpenAPI 3.1 public contract
   contracts-proto/    Protobuf definitions + buf codegen
+  module-manifest/    The module contract: JSON Schema, validator, dependency resolver
+  module-sdk/         TypeScript module SDK and registry
   ts-config/          Shared tsconfig bases
   ts-logging/         pino + OpenTelemetry logger
   ts-utils/           Zod schemas and the environment contract
+modules/              Scaffolded modules (created on demand)
 infra/
   docker/      Multi-stage Dockerfiles, one per runtime
   compose/     Local development stack
@@ -89,6 +92,29 @@ make contracts-diff    # detect breaking changes against main
 
 Generated protobuf output for TypeScript and Python is not committed; the Go
 output is, following Go conventions.
+
+## Modules
+
+A module is the unit of composition. It declares what it provides, what it
+needs and the objectives it is held to in a single manifest, and the
+platform does the rest: it resolves the load order, mounts the routes,
+reconciles the database against the declared tables and derives the
+alerting rules from the declared SLO.
+
+```bash
+make module-scaffold MODULE_ID=orders MODULE_LANG=ts
+make module-validate   # every runtime judges the manifest
+make module-parity     # all four runtimes judge it identically
+```
+
+The manifest is one contract, understood identically by all four runtimes.
+The parity check runs a shared set of fixtures through every runtime and
+asserts they produce the same verdict and the same rule identifiers — so a
+manifest that passes in one service cannot fail in another.
+
+See [`docs/modules/authoring.md`](docs/modules/authoring.md) for the full
+contract and [`docs/adr/0002-orm-plugin-architecture.md`](docs/adr/0002-orm-plugin-architecture.md)
+for the reasoning behind it.
 
 ## Observability
 

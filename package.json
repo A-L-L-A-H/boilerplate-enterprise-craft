@@ -34,7 +34,10 @@
     "turbo": "2.11.14",
     "typescript": "7.0.2",
     "vitest": "5.1.2",
-    "@craft/eslint-config": "workspace:*"
+    "@craft/eslint-config": "workspace:*",
+    "@craft/module-manifest": "workspace:*",
+    "@craft/module-sdk": "workspace:*",
+    "yaml": "2.9.1"
   },
   "type": "module"
 }

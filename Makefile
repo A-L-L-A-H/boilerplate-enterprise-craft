@@ -313,6 +313,48 @@ else
 	@echo "  buf not installed — skipping protobuf breaking-change check."
 endif
 
+# --- Modules ---------------------------------------------------------------
+
+MODULE_ID ?=
+MODULE_LANG ?= ts
+MODULE_DIR := $(ROOT)/modules
+
+.PHONY: module-scaffold
+module-scaffold: ## Scaffold a module (make module-scaffold MODULE_ID=users MODULE_LANG=ts)
+	@if [ -z "$(MODULE_ID)" ]; then \
+		echo "MODULE_ID is required, e.g. make module-scaffold MODULE_ID=users"; \
+		exit 1; \
+	fi
+	@cd $(ROOT) && node scripts/module-scaffold.mjs "$(MODULE_ID)" --lang "$(MODULE_LANG)" --dir "$(MODULE_DIR)"
+
+.PHONY: module-validate
+module-validate: ## Validate every module manifest in all four runtimes
+	@echo "==> TypeScript"
+	@cd $(ROOT) && node scripts/module-validate.mjs $(MODULE_DIR)
+	@echo "==> Go"
+	@cd $(GO_DIR) && go run ./cmd/module-validate $(MODULE_DIR)
+	@echo "==> Python"
+	@cd $(PY_DIR) && uv run python -m craft_worker.module.validate_cli $(MODULE_DIR)
+	@echo "==> Rust"
+	@cd $(RS_DIR) && cargo run --quiet --bin module-validate -- $(MODULE_DIR)
+	@echo "==> All runtimes agree the manifests are valid"
+
+.PHONY: module-lint
+module-lint: ## Check the manifests against the JSON Schema
+	@cd $(ROOT) && node scripts/module-schema-check.mjs $(MODULE_DIR)
+
+.PHONY: module-parity
+module-parity: ## Assert that all four runtimes judge a manifest identically
+	@cd $(ROOT) && node scripts/module-parity.mjs
+
+.PHONY: module-scaffold-all
+module-scaffold-all: ## Scaffold one example module per language
+	@cd $(ROOT) && node scripts/module-scaffold.mjs example-ts --lang ts --dir $(MODULE_DIR)
+	@cd $(ROOT) && node scripts/module-scaffold.mjs example-go --lang go --dir $(MODULE_DIR)
+	@cd $(ROOT) && node scripts/module-scaffold.mjs example-py --lang py --dir $(MODULE_DIR)
+	@cd $(ROOT) && node scripts/module-scaffold.mjs example-rs --lang rs --dir $(MODULE_DIR)
+	@echo "Scaffolded four example modules in $(MODULE_DIR)"
+
 # --- Local development ----------------------------------------------------
 
 .PHONY: dev
@@ -401,7 +443,7 @@ endif
 # --- CI -------------------------------------------------------------------
 
 .PHONY: ci
-ci: contracts-lint build lint typecheck test ## Run the full CI pipeline locally
+ci: contracts-lint module-validate module-parity build lint typecheck test ## Run the full CI pipeline locally
 	@echo "==> CI pipeline passed"
 
 .PHONY: clean

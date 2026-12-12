@@ -194,6 +194,12 @@ importers:
       '@craft/eslint-config':
         specifier: workspace:*
         version: link:packages/eslint-config
+      '@craft/module-manifest':
+        specifier: workspace:*
+        version: link:packages/module-manifest
+      '@craft/module-sdk':
+        specifier: workspace:*
+        version: link:packages/module-sdk
       '@redocly/cli':
         specifier: 2.91.0
         version: 2.91.0
@@ -218,6 +224,9 @@ importers:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(yaml@2.9.1))
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
 
   apps/api-ts:
     dependencies:
@@ -297,6 +306,47 @@ importers:
       typescript-eslint:
         specifier: 8.75.0
         version: 8.75.0(eslint@10.17.0)(typescript@6.0.3)
+
+  packages/module-manifest:
+    dependencies:
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@craft/ts-config':
+        specifier: workspace:*
+        version: link:../ts-config
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(yaml@2.9.1))
+
+  packages/module-sdk:
+    dependencies:
+      '@craft/module-manifest':
+        specifier: workspace:*
+        version: link:../module-manifest
+    devDependencies:
+      '@craft/ts-config':
+        specifier: workspace:*
+        version: link:../ts-config
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(yaml@2.9.1))
 
   packages/ts-config: {}
 

@@ -41,6 +41,11 @@ packages/contracts-openapi/dist/
 !*.example.tfstate
 crash.log
 
+# --- Modules ----------------------------------------------------------------
+# Modules are scaffolded into modules/ and are not part of the foundation
+# itself; each one is added deliberately.
+modules/
+
 # --- Local configuration and secrets ----------------------------------------
 .env
 .env.local
