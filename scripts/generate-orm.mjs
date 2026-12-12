@@ -39,8 +39,14 @@ async function loadSchemas() {
 
   for (const entry of entries.sort()) {
     if (!entry.endsWith(".json")) continue;
+
     const raw = await readFile(join(schemaDir, entry), "utf8");
-    schemas.push(JSON.parse(raw));
+    const parsed = JSON.parse(raw);
+
+    // Only the schema files declare tables; the objectives file does not.
+    if (!Array.isArray(parsed.tables)) continue;
+
+    schemas.push(parsed);
   }
 
   return schemas;
@@ -71,6 +77,10 @@ function drizzleSchema(schemas) {
     "",
     'import { sql } from "drizzle-orm";',
     'import { index, pgSchema } from "drizzle-orm/pg-core";',
+    "",
+    "/** The schema this runtime owns. */",
+    `export const craftSchema = pgSchema("${RUNTIME_SCHEMA}");`,
+    "",
     'import {',
     '  jsonb,',
     '  timestamp,',
@@ -80,13 +90,10 @@ function drizzleSchema(schemas) {
     "",
   ];
 
-  for (const schema of schemas) {
-    for (const table of schema.tables) {
-      lines.push(`/** The schema this runtime owns. */`);
-      lines.push(`export const ${RUNTIME_SCHEMA} = pgSchema("${RUNTIME_SCHEMA}");`);
-      lines.push("");
+  for (const declaration of schemas) {
+    for (const table of declaration.tables) {
       lines.push(`/** ${table.description ?? `The ${table.name} table.`} */`);
-      lines.push(`export const ${table.name} = ${RUNTIME_SCHEMA}.table(`);
+      lines.push(`export const ${table.name} = craftSchema.table(`);
       lines.push(`  "${table.name}",`);
       lines.push("  {");
 
@@ -186,8 +193,8 @@ function entSchema(schemas) {
     "",
   ];
 
-  for (const schema of schemas) {
-    for (const table of schema.tables) {
+  for (const declaration of schemas) {
+    for (const table of declaration.tables) {
       const typeName = pascalCase(table.name);
 
       lines.push(`// ${typeName} holds the schema for the ${table.name} table.`);
@@ -371,8 +378,8 @@ function sqlalchemyModel(schemas) {
     "",
   ];
 
-  for (const schema of schemas) {
-    for (const table of schema.tables) {
+  for (const declaration of schemas) {
+    for (const table of declaration.tables) {
       const className = pascalCase(table.name);
 
       lines.push(`class ${className}(Base):`);
@@ -571,36 +578,46 @@ function seaOrmEntity(schemas) {
     "",
   ];
 
-  for (const schema of schemas) {
-    for (const table of schema.tables) {
-      const structName = pascalCase(table.name);
+  for (const declaration of schemas) {
+    for (const table of declaration.tables) {
+      // SeaORM derives one set of types per entity, so a schema with
+      // several tables needs one module per table.
+      const moduleName = table.name;
 
-      lines.push("/// The table columns.");
-      lines.push("#[derive(Clone, Debug, PartialEq, DeriveEntityModel)]");
-      lines.push(`#[sea_orm(table_name = "${table.name}", schema_name = "${RUNTIME_SCHEMA}")]`);
-      lines.push("pub struct Model {");
-      lines.push("    /// Primary key.");
-      lines.push('    #[sea_orm(primary_key, auto_increment = false, column_type = "Uuid")]');
-      lines.push("    pub id: Uuid,");
+      lines.push(`/// The ${table.name} entity.`);
+      lines.push(`pub mod ${moduleName} {`);
+      lines.push("    use super::*;");
+      lines.push("");
+      lines.push("    /// The table columns.");
+      lines.push("    #[derive(Clone, Debug, PartialEq, DeriveEntityModel)]");
+      lines.push(
+        `    #[sea_orm(table_name = "${table.name}", schema_name = "${RUNTIME_SCHEMA}")]`,
+      );
+      lines.push("    pub struct Model {");
+      lines.push("        /// Primary key.");
+      lines.push(
+        '        #[sea_orm(primary_key, auto_increment = false, column_type = "Uuid")]',
+      );
+      lines.push("        pub id: Uuid,");
 
       for (const column of table.columns.filter((entry) => entry.name !== "id")) {
         lines.push("");
-        lines.push(`    /// ${column.description ?? column.name}`);
+        lines.push(`        /// ${column.description ?? column.name}`);
         lines.push(
-          `    #[sea_orm(column_name = "${column.name}"${seaOrmAttributes(column, table.indexes)})]`,
+          `        #[sea_orm(column_name = "${column.name}"${seaOrmAttributes(column, table.indexes)})]`,
         );
-        lines.push(`    pub ${column.name}: ${seaOrmType(column)},`);
+        lines.push(`        pub ${column.name}: ${seaOrmType(column)},`);
       }
 
+      lines.push("    }");
+      lines.push("");
+      lines.push("    /// The table relations.");
+      lines.push("    #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]");
+      lines.push("    pub enum Relation {}");
+      lines.push("");
+      lines.push("    impl ActiveModelBehavior for ActiveModel {}");
       lines.push("}");
       lines.push("");
-      lines.push("/// The table relations.");
-      lines.push("#[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]");
-      lines.push("pub enum Relation {}");
-      lines.push("");
-      lines.push("impl ActiveModelBehavior for ActiveModel {}");
-      lines.push("");
-
     }
   }
 
@@ -646,6 +663,12 @@ function seaOrmAttributes(column, indexes) {
  * @returns {string}
  */
 function seaOrmType(column) {
+  // A nullable JSON column holds a null in the rows that do not use it,
+  // so it is decoded as an option.
+  if (column.nullable === true && (column.type === "json" || column.type === "jsonb")) {
+    return "Option<Json>";
+  }
+
   switch (column.type) {
     case "uuid":
       return "Uuid";
@@ -735,10 +758,33 @@ function drizzleReconcile(schemas) {
         if (column.default !== undefined) definition.push(`DEFAULT ${column.default}`);
 
         lines.push("  // A table that predates a column addition is brought up to date.");
-        lines.push("  await db.execute(");
-        const alter = `ALTER TABLE "${RUNTIME_SCHEMA}"."${table.name}" ADD COLUMN IF NOT EXISTS ${definition.join(" ")}`;
-        lines.push(`    sql.raw("${tsString(alter)}"),`);
-        lines.push("  );");
+
+        if (column.notNull) {
+          // A column that must be present cannot be added to a table that
+          // already has rows, so it is added nullable, backfilled, and
+          // only then made required.
+          const nullable = `ALTER TABLE "${RUNTIME_SCHEMA}"."${table.name}" ADD COLUMN IF NOT EXISTS "${column.name}" ${sqlType(column)}${
+            column.default !== undefined ? ` DEFAULT ${column.default}` : ""
+          }`;
+
+          const backfillValue = backfillFor(column);
+          const backfill = `UPDATE "${RUNTIME_SCHEMA}"."${table.name}" SET "${column.name}" = ${backfillValue} WHERE "${column.name}" IS NULL`;
+
+          const require = `ALTER TABLE "${RUNTIME_SCHEMA}"."${table.name}" ALTER COLUMN "${column.name}" SET NOT NULL`;
+
+          lines.push("  await db.execute(");
+          lines.push(`    sql.raw("${tsString(nullable)}"),`);
+          lines.push("  );");
+
+          lines.push(`  await db.execute(sql.raw("${tsString(backfill)}"));`);
+
+          lines.push(`  await db.execute(sql.raw("${tsString(require)}"));`);
+        } else {
+          const alter = `ALTER TABLE "${RUNTIME_SCHEMA}"."${table.name}" ADD COLUMN IF NOT EXISTS ${definition.join(" ")}`;
+          lines.push("  await db.execute(");
+          lines.push(`    sql.raw("${tsString(alter)}"),`);
+          lines.push("  );");
+        }
       }
 
       lines.push("");
@@ -758,6 +804,40 @@ function drizzleReconcile(schemas) {
   lines.push("}");
   lines.push("");
   return lines.join("\n");
+}
+
+/**
+ * The value a column is backfilled with.
+ *
+ * The value has to fit the column's type, so each type gets the value
+ * that makes sense for it.
+ */
+function backfillFor(column) {
+  if (column.default !== undefined) return column.default;
+
+  switch (column.type) {
+    case "uuid":
+      return "gen_random_uuid()";
+    case "timestamp":
+    case "timestamptz":
+    case "date":
+      return "now()";
+    case "integer":
+    case "bigint":
+      return "0";
+    case "numeric":
+      return "0";
+    case "boolean":
+      return "false";
+    case "json":
+    case "jsonb":
+      return "'{}'";
+    case "uuid_array":
+    case "text_array":
+      return "'{}'";
+    default:
+      return "''";
+  }
 }
 
 /**

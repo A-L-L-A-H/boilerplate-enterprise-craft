@@ -1,0 +1,14 @@
+{
+  "name": "@craft/auth-dev",
+  "version": "0.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "./server.mjs",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "jose": "6.3.1"
+  }
+}

@@ -1,0 +1,52 @@
+# The Prometheus configuration for the local stack.
+#
+# The alerting rules are generated from the declared objectives, so they
+# cannot drift from them. Run 'make observability-generate' after
+# changing an objective.
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    environment: local
+    platform: craft
+
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+scrape_configs:
+  # The services themselves.
+  - job_name: craft-services
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - api-ts:8090
+          - api-go:8081
+          - worker-py:8082
+          - lib-rs:8083
+          - auth:8085
+        labels:
+          environment: local
+
+  # The identity provider publishes its own state.
+  - job_name: craft-auth
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - auth:8085
+        labels:
+          environment: local
+
+  # The PostgreSQL exporter, so the database's own health is watched.
+  - job_name: postgres
+    static_configs:
+      - targets:
+          - postgres-exporter:9184
+        labels:
+          environment: local
+
+  # Prometheus itself.
+  - job_name: prometheus
+    static_configs:
+      - targets:
+          - localhost:9090

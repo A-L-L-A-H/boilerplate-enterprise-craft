@@ -59,6 +59,7 @@ class CreateUserInput:
         self,
         email: str,
         display_name: str,
+        password_hash: str,
         status: str = "active",
         roles: dict[str, Any] | None = None,
         metadata: dict[str, Any] | None = None,
@@ -66,6 +67,7 @@ class CreateUserInput:
         """Store the fields to create."""
         self.email = email
         self.display_name = display_name
+        self.password_hash = password_hash
         self.status = status
         self.roles = roles or {}
         self.metadata = metadata
@@ -90,6 +92,7 @@ class UsersRepository:
             id=uuid.uuid4(),
             email=user.email,
             display_name=user.display_name,
+            password_hash=user.password_hash,
             status=user.status,
             roles=user.roles,
             metadata_=user.metadata,

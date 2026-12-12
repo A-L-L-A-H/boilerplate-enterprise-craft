@@ -301,6 +301,16 @@ db-generate: ## Regenerate the ORM adapters from the declarative schema
 db-lint: ## Assert that the application code contains no hand-written SQL
 	@cd $(ROOT) && node scripts/check-no-raw-sql.mjs
 
+.PHONY: observability-generate
+observability-generate: ## Regenerate the alerting rules from the declared objectives
+	@cd $(ROOT) && node scripts/generate-alerts.mjs
+
+.PHONY: observability-check
+observability-check: ## Verify the generated alerting rules match the objectives
+	@cd $(ROOT) && node scripts/generate-alerts.mjs > /dev/null
+	@git diff --exit-code -- infra/observability/prometheus/rules/ \
+		|| (echo "the alerting rules are out of date; run 'make observability-generate'"; exit 1)
+
 .PHONY: contracts-lint
 contracts-lint: ## Lint the API contracts
 ifeq ($(HAVE_BUF),1)
@@ -365,6 +375,10 @@ module-scaffold-all: ## Scaffold one example module per language
 	@echo "Scaffolded four example modules in $(MODULE_DIR)"
 
 # --- Local development ----------------------------------------------------
+
+.PHONY: e2e
+e2e: ## Run the end-to-end suite against the running stack
+	@cd $(ROOT) && node tests/e2e/run.mjs
 
 .PHONY: dev
 dev: ## Run every service locally (Ctrl-C stops all)
@@ -452,7 +466,7 @@ endif
 # --- CI -------------------------------------------------------------------
 
 .PHONY: ci
-ci: contracts-lint module-validate module-parity db-lint build lint typecheck test ## Run the full CI pipeline locally
+ci: contracts-lint module-validate module-parity db-lint observability-check build lint typecheck test ## Run the full CI pipeline locally
 	@echo "==> CI pipeline passed"
 
 .PHONY: clean

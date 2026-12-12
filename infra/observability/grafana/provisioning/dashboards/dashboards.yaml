@@ -1,0 +1,13 @@
+# The dashboards Grafana loads at start-up.
+apiVersion: 1
+
+providers:
+  - name: craft
+    orgId: 1
+    folder: Craft
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards

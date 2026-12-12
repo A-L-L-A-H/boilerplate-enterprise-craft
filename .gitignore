@@ -49,8 +49,12 @@ modules/
 # --- Local configuration and secrets ----------------------------------------
 .env
 .env.local
+.craft/
 *.pem
 *.key
+# The test keys are published and protect nothing, so they are committed
+# so the suite runs without a key service.
+!apps/lib-rs/tests/data/*.pem
 !infra/**/*.example
 
 # --- Editors and OS ---------------------------------------------------------

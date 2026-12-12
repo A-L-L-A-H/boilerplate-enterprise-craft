@@ -22,6 +22,7 @@ func (Users) Fields() []ent.Field {
 		field.UUID("id", uuid.New()).Default(uuid.New).Comment("Primary key."),
 		field.String("email").Unique().Comment("Login address."),
 		field.String("display_name").Comment("Human-readable name."),
+		field.String("password_hash").Comment("Argon2id hash of the password."),
 		field.String("status").Default("active").Comment("One of active, suspended or deleted."),
 		field.JSON("roles", map[string]any{}).Optional().Default(map[string]any{}).Comment("Roles held by the user."),
 		field.JSON("metadata", map[string]any{}).Optional().Comment("Free-form attributes."),
@@ -35,6 +36,31 @@ func (Users) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("status"),
 		index.Fields("created_at"),
+	}
+}
+
+// RefreshTokens holds the schema for the refresh_tokens table.
+type RefreshTokens struct {
+	ent.Schema
+}
+
+// Fields of the RefreshTokens.
+func (RefreshTokens) Fields() []ent.Field {
+	return []ent.Field{
+		field.UUID("id", uuid.New()).Default(uuid.New).Comment("Primary key."),
+		field.UUID("user_id", uuid.New()).Comment("The user the token belongs to."),
+		field.String("token_hash").Unique().Comment("SHA-256 hash of the token."),
+		field.Time("expires_at").Comment("When the token stops being usable."),
+		field.Time("revoked_at").Optional().Comment("When the token was revoked."),
+		field.Time("created_at").Default(time.Now).Comment("Creation timestamp."),
+	}
+}
+
+// Indexes of the RefreshTokens.
+func (RefreshTokens) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("user_id"),
+		index.Fields("expires_at"),
 	}
 }
 

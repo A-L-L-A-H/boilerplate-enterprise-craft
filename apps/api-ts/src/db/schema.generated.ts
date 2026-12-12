@@ -2,6 +2,10 @@
 
 import { sql } from "drizzle-orm";
 import { index, pgSchema } from "drizzle-orm/pg-core";
+
+/** The schema this runtime owns. */
+export const craftSchema = pgSchema("craft");
+
 import {
   jsonb,
   timestamp,
@@ -9,16 +13,14 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 
-/** The schema this runtime owns. */
-export const craft = pgSchema("craft");
-
 /** Users of the platform. */
-export const users = craft.table(
+export const users = craftSchema.table(
   "users",
   {
     id: uuid().primaryKey().notNull().default(sql`gen_random_uuid()`),
     email: varchar({ length: 320 }).notNull().unique(),
     display_name: varchar({ length: 200 }).notNull(),
+    password_hash: varchar({ length: 255 }).notNull(),
     status: varchar({ length: 32 }).notNull().default(sql`'active'`),
     roles: jsonb().default(sql`'{}'`),
     metadata: jsonb(),
@@ -28,5 +30,22 @@ export const users = craft.table(
   (table) => [
     index("users_status_idx").on(table.status),
     index("users_created_at_idx").on(table.created_at),
+  ],
+);
+
+/** Refresh tokens, stored hashed so a database leak does not expose them. */
+export const refresh_tokens = craftSchema.table(
+  "refresh_tokens",
+  {
+    id: uuid().primaryKey().notNull().default(sql`gen_random_uuid()`),
+    user_id: uuid().notNull(),
+    token_hash: varchar({ length: 128 }).notNull().unique(),
+    expires_at: timestamp({ mode: 'date', withTimezone: true }).notNull(),
+    revoked_at: timestamp({ mode: 'date', withTimezone: true }),
+    created_at: timestamp({ mode: 'date', withTimezone: true }).notNull().default(sql`now()`),
+  },
+  (table) => [
+    index("refresh_tokens_user_id_idx").on(table.user_id),
+    index("refresh_tokens_expires_at_idx").on(table.expires_at),
   ],
 );

@@ -38,9 +38,11 @@ type User struct {
 type CreateUserInput struct {
 	Email       string
 	DisplayName string
-	Status      string
-	Roles       map[string]any
-	Metadata    map[string]any
+	// PasswordHash is the Argon2 hash of the user's password.
+	PasswordHash string
+	Status       string
+	Roles        map[string]any
+	Metadata     map[string]any
 }
 
 // UsersRepository reads and writes users.
@@ -68,6 +70,7 @@ func (r *UsersRepository) Create(ctx context.Context, input CreateUserInput) (Us
 	created, err := r.client.Users.Create().
 		SetEmail(input.Email).
 		SetDisplayName(input.DisplayName).
+		SetPasswordHash(input.PasswordHash).
 		SetStatus(status).
 		SetRoles(roles).
 		SetMetadata(input.Metadata).

@@ -56,6 +56,20 @@ func (_u *UsersUpdate) SetNillableDisplayName(v *string) *UsersUpdate {
 	return _u
 }
 
+// SetPasswordHash sets the "password_hash" field.
+func (_u *UsersUpdate) SetPasswordHash(v string) *UsersUpdate {
+	_u.mutation.SetPasswordHash(v)
+	return _u
+}
+
+// SetNillablePasswordHash sets the "password_hash" field if the given value is not nil.
+func (_u *UsersUpdate) SetNillablePasswordHash(v *string) *UsersUpdate {
+	if v != nil {
+		_u.SetPasswordHash(*v)
+	}
+	return _u
+}
+
 // SetStatus sets the "status" field.
 func (_u *UsersUpdate) SetStatus(v string) *UsersUpdate {
 	_u.mutation.SetStatus(v)
@@ -169,6 +183,9 @@ func (_u *UsersUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.DisplayName(); ok {
 		_spec.SetField(users.FieldDisplayName, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.PasswordHash(); ok {
+		_spec.SetField(users.FieldPasswordHash, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(users.FieldStatus, field.TypeString, value)
 	}
@@ -234,6 +251,20 @@ func (_u *UsersUpdateOne) SetDisplayName(v string) *UsersUpdateOne {
 func (_u *UsersUpdateOne) SetNillableDisplayName(v *string) *UsersUpdateOne {
 	if v != nil {
 		_u.SetDisplayName(*v)
+	}
+	return _u
+}
+
+// SetPasswordHash sets the "password_hash" field.
+func (_u *UsersUpdateOne) SetPasswordHash(v string) *UsersUpdateOne {
+	_u.mutation.SetPasswordHash(v)
+	return _u
+}
+
+// SetNillablePasswordHash sets the "password_hash" field if the given value is not nil.
+func (_u *UsersUpdateOne) SetNillablePasswordHash(v *string) *UsersUpdateOne {
+	if v != nil {
+		_u.SetPasswordHash(*v)
 	}
 	return _u
 }
@@ -380,6 +411,9 @@ func (_u *UsersUpdateOne) sqlSave(ctx context.Context) (_node *Users, err error)
 	}
 	if value, ok := _u.mutation.DisplayName(); ok {
 		_spec.SetField(users.FieldDisplayName, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.PasswordHash(); ok {
+		_spec.SetField(users.FieldPasswordHash, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(users.FieldStatus, field.TypeString, value)

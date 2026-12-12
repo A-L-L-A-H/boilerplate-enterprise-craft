@@ -28,6 +28,130 @@ security:
   - bearerAuth: []
 
 paths:
+  /v1/auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Exchange credentials for a token pair
+      description: |
+        The email and password are checked against the stored Argon2 hash.
+        The same error is returned whether the account is unknown or the
+        password is wrong, so the endpoint does not reveal which accounts
+        exist.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: The tokens.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenPair"
+        "401":
+          description: The credentials are incorrect.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/auth/refresh:
+    post:
+      tags: [auth]
+      operationId: refresh
+      summary: Exchange a refresh token for a new token pair
+      description: |
+        The presented token is revoked, so a leaked refresh token is
+        usable only once.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+      responses:
+        "200":
+          description: The new tokens.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenPair"
+        "401":
+          description: The refresh token is not valid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: Revoke a refresh token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+      responses:
+        "204":
+          description: The token was revoked.
+        "401":
+          description: The refresh token is not valid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/auth/me:
+    get:
+      tags: [auth]
+      operationId: getCurrentPrincipal
+      summary: Describe the authenticated caller
+      responses:
+        "200":
+          description: The caller.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Principal"
+        "401":
+          description: The access token is missing or not valid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /metrics:
+    get:
+      tags: [health]
+      operationId: getMetrics
+      summary: The service metrics
+      description: |
+        The Prometheus exposition format. The endpoint is open, because a
+        scraper has no principal.
+      security: []
+      responses:
+        "200":
+          description: The metrics.
+          content:
+            text/plain:
+              schema:
+                type: string
+        "400":
+          description: The scrape was malformed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /healthz:
     get:
       tags: [health]
@@ -277,6 +401,62 @@ components:
             totalSize:
               type: integer
               format: int64
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 1
+
+    RefreshRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          type: string
+          minLength: 1
+
+    TokenPair:
+      type: object
+      required: [accessToken, refreshToken, expiresIn, tokenType]
+      properties:
+        accessToken:
+          type: string
+          description: The bearer token.
+        refreshToken:
+          type: string
+          description: The opaque token used to obtain a new access token.
+        expiresIn:
+          type: integer
+          description: How long the access token lives, in seconds.
+        tokenType:
+          type: string
+          enum: [Bearer]
+
+    Principal:
+      type: object
+      required: [subject, roles, scopes]
+      properties:
+        subject:
+          type: string
+        email:
+          type: string
+          format: email
+        roles:
+          type: array
+          items:
+            type: string
+        scopes:
+          type: array
+          items:
+            type: string
+        tenant:
+          type: string
 
     ErrorResponse:
       type: object

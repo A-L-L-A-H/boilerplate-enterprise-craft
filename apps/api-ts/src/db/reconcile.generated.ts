@@ -23,24 +23,38 @@ export async function reconcile(db: Database): Promise<void> {
   // because a pooled connection does not inherit a search path.
   await db.execute(sql.raw("CREATE SCHEMA IF NOT EXISTS \"craft\""));
 
-  await db.execute(sql.raw("CREATE TABLE IF NOT EXISTS \"craft\".\"users\" (\"id\" uuid NOT NULL DEFAULT gen_random_uuid(), \"email\" varchar(320) NOT NULL UNIQUE, \"display_name\" varchar(200) NOT NULL, \"status\" varchar(32) NOT NULL DEFAULT 'active', \"roles\" jsonb DEFAULT '{}', \"metadata\" jsonb, \"created_at\" timestamp with time zone NOT NULL DEFAULT now(), \"updated_at\" timestamp with time zone NOT NULL DEFAULT now())"));
+  await db.execute(sql.raw("CREATE TABLE IF NOT EXISTS \"craft\".\"users\" (\"id\" uuid NOT NULL DEFAULT gen_random_uuid(), \"email\" varchar(320) NOT NULL UNIQUE, \"display_name\" varchar(200) NOT NULL, \"password_hash\" varchar(255) NOT NULL, \"status\" varchar(32) NOT NULL DEFAULT 'active', \"roles\" jsonb DEFAULT '{}', \"metadata\" jsonb, \"created_at\" timestamp with time zone NOT NULL DEFAULT now(), \"updated_at\" timestamp with time zone NOT NULL DEFAULT now())"));
 
   // A table that predates a column addition is brought up to date.
   await db.execute(
-    sql.raw("ALTER TABLE \"craft\".\"users\" ADD COLUMN IF NOT EXISTS \"id\" uuid NOT NULL DEFAULT gen_random_uuid()"),
+    sql.raw("ALTER TABLE \"craft\".\"users\" ADD COLUMN IF NOT EXISTS \"id\" uuid DEFAULT gen_random_uuid()"),
   );
+  await db.execute(sql.raw("UPDATE \"craft\".\"users\" SET \"id\" = gen_random_uuid() WHERE \"id\" IS NULL"));
+  await db.execute(sql.raw("ALTER TABLE \"craft\".\"users\" ALTER COLUMN \"id\" SET NOT NULL"));
   // A table that predates a column addition is brought up to date.
   await db.execute(
-    sql.raw("ALTER TABLE \"craft\".\"users\" ADD COLUMN IF NOT EXISTS \"email\" varchar(320) NOT NULL UNIQUE"),
+    sql.raw("ALTER TABLE \"craft\".\"users\" ADD COLUMN IF NOT EXISTS \"email\" varchar(320)"),
   );
+  await db.execute(sql.raw("UPDATE \"craft\".\"users\" SET \"email\" = '' WHERE \"email\" IS NULL"));
+  await db.execute(sql.raw("ALTER TABLE \"craft\".\"users\" ALTER COLUMN \"email\" SET NOT NULL"));
   // A table that predates a column addition is brought up to date.
   await db.execute(
-    sql.raw("ALTER TABLE \"craft\".\"users\" ADD COLUMN IF NOT EXISTS \"display_name\" varchar(200) NOT NULL"),
+    sql.raw("ALTER TABLE \"craft\".\"users\" ADD COLUMN IF NOT EXISTS \"display_name\" varchar(200)"),
   );
+  await db.execute(sql.raw("UPDATE \"craft\".\"users\" SET \"display_name\" = '' WHERE \"display_name\" IS NULL"));
+  await db.execute(sql.raw("ALTER TABLE \"craft\".\"users\" ALTER COLUMN \"display_name\" SET NOT NULL"));
   // A table that predates a column addition is brought up to date.
   await db.execute(
-    sql.raw("ALTER TABLE \"craft\".\"users\" ADD COLUMN IF NOT EXISTS \"status\" varchar(32) NOT NULL DEFAULT 'active'"),
+    sql.raw("ALTER TABLE \"craft\".\"users\" ADD COLUMN IF NOT EXISTS \"password_hash\" varchar(255)"),
   );
+  await db.execute(sql.raw("UPDATE \"craft\".\"users\" SET \"password_hash\" = '' WHERE \"password_hash\" IS NULL"));
+  await db.execute(sql.raw("ALTER TABLE \"craft\".\"users\" ALTER COLUMN \"password_hash\" SET NOT NULL"));
+  // A table that predates a column addition is brought up to date.
+  await db.execute(
+    sql.raw("ALTER TABLE \"craft\".\"users\" ADD COLUMN IF NOT EXISTS \"status\" varchar(32) DEFAULT 'active'"),
+  );
+  await db.execute(sql.raw("UPDATE \"craft\".\"users\" SET \"status\" = 'active' WHERE \"status\" IS NULL"));
+  await db.execute(sql.raw("ALTER TABLE \"craft\".\"users\" ALTER COLUMN \"status\" SET NOT NULL"));
   // A table that predates a column addition is brought up to date.
   await db.execute(
     sql.raw("ALTER TABLE \"craft\".\"users\" ADD COLUMN IF NOT EXISTS \"roles\" jsonb DEFAULT '{}'"),
@@ -51,14 +65,58 @@ export async function reconcile(db: Database): Promise<void> {
   );
   // A table that predates a column addition is brought up to date.
   await db.execute(
-    sql.raw("ALTER TABLE \"craft\".\"users\" ADD COLUMN IF NOT EXISTS \"created_at\" timestamp with time zone NOT NULL DEFAULT now()"),
+    sql.raw("ALTER TABLE \"craft\".\"users\" ADD COLUMN IF NOT EXISTS \"created_at\" timestamp with time zone DEFAULT now()"),
   );
+  await db.execute(sql.raw("UPDATE \"craft\".\"users\" SET \"created_at\" = now() WHERE \"created_at\" IS NULL"));
+  await db.execute(sql.raw("ALTER TABLE \"craft\".\"users\" ALTER COLUMN \"created_at\" SET NOT NULL"));
   // A table that predates a column addition is brought up to date.
   await db.execute(
-    sql.raw("ALTER TABLE \"craft\".\"users\" ADD COLUMN IF NOT EXISTS \"updated_at\" timestamp with time zone NOT NULL DEFAULT now()"),
+    sql.raw("ALTER TABLE \"craft\".\"users\" ADD COLUMN IF NOT EXISTS \"updated_at\" timestamp with time zone DEFAULT now()"),
   );
+  await db.execute(sql.raw("UPDATE \"craft\".\"users\" SET \"updated_at\" = now() WHERE \"updated_at\" IS NULL"));
+  await db.execute(sql.raw("ALTER TABLE \"craft\".\"users\" ALTER COLUMN \"updated_at\" SET NOT NULL"));
 
   await db.execute(sql.raw("CREATE INDEX IF NOT EXISTS \"users_status_idx\" ON \"craft\".\"users\" (\"status\")"));
   await db.execute(sql.raw("CREATE INDEX IF NOT EXISTS \"users_created_at_idx\" ON \"craft\".\"users\" (\"created_at\")"));
+
+  await db.execute(sql.raw("CREATE TABLE IF NOT EXISTS \"craft\".\"refresh_tokens\" (\"id\" uuid NOT NULL DEFAULT gen_random_uuid(), \"user_id\" uuid NOT NULL, \"token_hash\" varchar(128) NOT NULL UNIQUE, \"expires_at\" timestamp with time zone NOT NULL, \"revoked_at\" timestamp with time zone, \"created_at\" timestamp with time zone NOT NULL DEFAULT now())"));
+
+  // A table that predates a column addition is brought up to date.
+  await db.execute(
+    sql.raw("ALTER TABLE \"craft\".\"refresh_tokens\" ADD COLUMN IF NOT EXISTS \"id\" uuid DEFAULT gen_random_uuid()"),
+  );
+  await db.execute(sql.raw("UPDATE \"craft\".\"refresh_tokens\" SET \"id\" = gen_random_uuid() WHERE \"id\" IS NULL"));
+  await db.execute(sql.raw("ALTER TABLE \"craft\".\"refresh_tokens\" ALTER COLUMN \"id\" SET NOT NULL"));
+  // A table that predates a column addition is brought up to date.
+  await db.execute(
+    sql.raw("ALTER TABLE \"craft\".\"refresh_tokens\" ADD COLUMN IF NOT EXISTS \"user_id\" uuid"),
+  );
+  await db.execute(sql.raw("UPDATE \"craft\".\"refresh_tokens\" SET \"user_id\" = gen_random_uuid() WHERE \"user_id\" IS NULL"));
+  await db.execute(sql.raw("ALTER TABLE \"craft\".\"refresh_tokens\" ALTER COLUMN \"user_id\" SET NOT NULL"));
+  // A table that predates a column addition is brought up to date.
+  await db.execute(
+    sql.raw("ALTER TABLE \"craft\".\"refresh_tokens\" ADD COLUMN IF NOT EXISTS \"token_hash\" varchar(128)"),
+  );
+  await db.execute(sql.raw("UPDATE \"craft\".\"refresh_tokens\" SET \"token_hash\" = '' WHERE \"token_hash\" IS NULL"));
+  await db.execute(sql.raw("ALTER TABLE \"craft\".\"refresh_tokens\" ALTER COLUMN \"token_hash\" SET NOT NULL"));
+  // A table that predates a column addition is brought up to date.
+  await db.execute(
+    sql.raw("ALTER TABLE \"craft\".\"refresh_tokens\" ADD COLUMN IF NOT EXISTS \"expires_at\" timestamp with time zone"),
+  );
+  await db.execute(sql.raw("UPDATE \"craft\".\"refresh_tokens\" SET \"expires_at\" = now() WHERE \"expires_at\" IS NULL"));
+  await db.execute(sql.raw("ALTER TABLE \"craft\".\"refresh_tokens\" ALTER COLUMN \"expires_at\" SET NOT NULL"));
+  // A table that predates a column addition is brought up to date.
+  await db.execute(
+    sql.raw("ALTER TABLE \"craft\".\"refresh_tokens\" ADD COLUMN IF NOT EXISTS \"revoked_at\" timestamp with time zone"),
+  );
+  // A table that predates a column addition is brought up to date.
+  await db.execute(
+    sql.raw("ALTER TABLE \"craft\".\"refresh_tokens\" ADD COLUMN IF NOT EXISTS \"created_at\" timestamp with time zone DEFAULT now()"),
+  );
+  await db.execute(sql.raw("UPDATE \"craft\".\"refresh_tokens\" SET \"created_at\" = now() WHERE \"created_at\" IS NULL"));
+  await db.execute(sql.raw("ALTER TABLE \"craft\".\"refresh_tokens\" ALTER COLUMN \"created_at\" SET NOT NULL"));
+
+  await db.execute(sql.raw("CREATE INDEX IF NOT EXISTS \"refresh_tokens_user_id_idx\" ON \"craft\".\"refresh_tokens\" (\"user_id\")"));
+  await db.execute(sql.raw("CREATE INDEX IF NOT EXISTS \"refresh_tokens_expires_at_idx\" ON \"craft\".\"refresh_tokens\" (\"expires_at\")"));
 
 }

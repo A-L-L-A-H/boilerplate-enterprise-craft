@@ -4,9 +4,7 @@
 //! the schema reconciliation itself: a unit test with a mocked driver
 //! would not prove that the table is actually created.
 
-use craft_lib_rs::db::{
-    CreateUserInput, RepositoryError, UsersRepository, reconcile,
-};
+use craft_lib_rs::db::{CreateUserInput, RepositoryError, UsersRepository, reconcile};
 use sea_orm::{ConnectionTrait, Database, DatabaseConnection, DbBackend, Statement};
 use std::env;
 
@@ -14,10 +12,13 @@ use std::env;
 ///
 /// A row left behind by an earlier run must not cause a conflict.
 fn unique_email(prefix: &str) -> String {
-    format!("test-{prefix}-{nanos}@example.com", nanos = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_nanos())
-        .unwrap_or_default())
+    format!(
+        "test-{prefix}-{nanos}@example.com",
+        nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or_default()
+    )
 }
 
 /// The connection string for the integration tests.
@@ -45,10 +46,7 @@ async fn open() -> DatabaseConnection {
 
 /// Run a statement and return the first column of the first row.
 async fn scalar(connection: &DatabaseConnection, sql: &str) -> i32 {
-    let statement = Statement::from_string(
-        DbBackend::Postgres,
-        sql.to_owned(),
-    );
+    let statement = Statement::from_string(DbBackend::Postgres, sql.to_owned());
 
     let result = connection
         .query_one(statement)
@@ -127,6 +125,7 @@ async fn repository_round_trip() {
         .create(CreateUserInput {
             email: email.clone(),
             display_name: "Ada Lovelace".to_owned(),
+            password_hash: "hash".to_owned(),
             status: None,
             roles: None,
             metadata: None,
@@ -154,6 +153,7 @@ async fn repository_keeps_data_across_a_reconnect() {
         .create(CreateUserInput {
             email: unique_email("grace"),
             display_name: "Grace Hopper".to_owned(),
+            password_hash: "hash".to_owned(),
             status: None,
             roles: None,
             metadata: None,
@@ -183,6 +183,7 @@ async fn repository_rejects_a_duplicate_email() {
         .create(CreateUserInput {
             email: email.clone(),
             display_name: "First".to_owned(),
+            password_hash: "hash".to_owned(),
             status: None,
             roles: None,
             metadata: None,
@@ -194,6 +195,7 @@ async fn repository_rejects_a_duplicate_email() {
         .create(CreateUserInput {
             email,
             display_name: "Second".to_owned(),
+            password_hash: "hash".to_owned(),
             status: None,
             roles: None,
             metadata: None,
@@ -212,6 +214,7 @@ async fn repository_updates_and_deletes() {
         .create(CreateUserInput {
             email: unique_email("mutable"),
             display_name: "Before".to_owned(),
+            password_hash: "hash".to_owned(),
             status: None,
             roles: None,
             metadata: None,
@@ -243,6 +246,7 @@ async fn repository_lists_and_counts() {
         .create(CreateUserInput {
             email: unique_email("listed"),
             display_name: "Listed".to_owned(),
+            password_hash: "hash".to_owned(),
             status: None,
             roles: None,
             metadata: None,

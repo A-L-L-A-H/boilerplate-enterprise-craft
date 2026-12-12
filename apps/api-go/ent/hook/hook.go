@@ -9,6 +9,18 @@ import (
 	"github.com/craft/mono/apps/api-go/ent"
 )
 
+// The RefreshTokensFunc type is an adapter to allow the use of ordinary
+// function as RefreshTokens mutator.
+type RefreshTokensFunc func(context.Context, *ent.RefreshTokensMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f RefreshTokensFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.RefreshTokensMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.RefreshTokensMutation", m)
+}
+
 // The UsersFunc type is an adapter to allow the use of ordinary
 // function as Users mutator.
 type UsersFunc func(context.Context, *ent.UsersMutation) (ent.Value, error)

@@ -12,6 +12,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/craft/mono/apps/api-go/ent/refreshtokens"
 	"github.com/craft/mono/apps/api-go/ent/users"
 )
 
@@ -73,7 +74,8 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			users.Table: users.ValidColumn,
+			refreshtokens.Table: refreshtokens.ValidColumn,
+			users.Table:         users.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

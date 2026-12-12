@@ -1,0 +1,65 @@
+{
+  "$comment": "The service level objectives, declared once and turned into Prometheus alerting rules. The target is the objective; the window is the rolling period it is measured over.",
+  "services": [
+    {
+      "service": "api-ts",
+      "module": "users",
+      "availability": {
+        "target": 0.999,
+        "window": "30d"
+      },
+      "latency": {
+        "target": 0.99,
+        "threshold_ms": 250
+      }
+    },
+    {
+      "service": "api-go",
+      "module": "users",
+      "availability": {
+        "target": 0.999,
+        "window": "30d"
+      },
+      "latency": {
+        "target": 0.99,
+        "threshold_ms": 250
+      }
+    },
+    {
+      "service": "worker-py",
+      "module": "workers",
+      "availability": {
+        "target": 0.999,
+        "window": "30d"
+      },
+      "latency": {
+        "target": 0.99,
+        "threshold_ms": 500
+      }
+    },
+    {
+      "service": "lib-rs",
+      "module": "core",
+      "availability": {
+        "target": 0.999,
+        "window": "30d"
+      },
+      "latency": {
+        "target": 0.99,
+        "threshold_ms": 250
+      }
+    },
+    {
+      "service": "auth",
+      "module": "identity",
+      "availability": {
+        "target": 0.9995,
+        "window": "30d"
+      },
+      "latency": {
+        "target": 0.999,
+        "threshold_ms": 100
+      }
+    }
+  ]
+}

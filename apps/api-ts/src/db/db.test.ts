@@ -95,6 +95,7 @@ describe("UsersRepository", () => {
     const created = await repository.create({
       email,
       displayName: "Ada Lovelace",
+      passwordHash: "hash",
     });
 
     expect(created.id).toBeTruthy();
@@ -112,6 +113,7 @@ describe("UsersRepository", () => {
     const created = await repository.create({
       email: uniqueEmail("grace"),
       displayName: "Grace Hopper",
+      passwordHash: "hash",
     });
 
     // A second client stands in for a restarted process.
@@ -129,9 +131,11 @@ describe("UsersRepository", () => {
 
     const email = uniqueEmail("unique");
 
-    await repository.create({ email, displayName: "First" });
+    await repository.create({ email, displayName: "First", passwordHash: "hash" });
 
-    await expect(repository.create({ email, displayName: "Second" })).rejects.toThrow();
+    await expect(
+      repository.create({ email, displayName: "Second", passwordHash: "hash" }),
+    ).rejects.toThrow();
   });
 
   it("updates and deletes a user", async () => {
@@ -140,6 +144,7 @@ describe("UsersRepository", () => {
     const created = await repository.create({
       email: uniqueEmail("mutable"),
       displayName: "Before",
+      passwordHash: "hash",
     });
 
     const updated = await repository.updateDisplayName(created.id, "After");
@@ -152,7 +157,11 @@ describe("UsersRepository", () => {
   it("lists and counts users", async () => {
     const repository = new UsersRepository(db);
 
-    await repository.create({ email: uniqueEmail("listed"), displayName: "Listed" });
+    await repository.create({
+      email: uniqueEmail("listed"),
+      displayName: "Listed",
+      passwordHash: "hash",
+    });
 
     const all = await repository.list(100);
     expect(all.length).toBeGreaterThan(0);

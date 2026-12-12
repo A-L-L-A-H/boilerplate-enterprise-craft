@@ -33,6 +33,12 @@ func (_c *UsersCreate) SetDisplayName(v string) *UsersCreate {
 	return _c
 }
 
+// SetPasswordHash sets the "password_hash" field.
+func (_c *UsersCreate) SetPasswordHash(v string) *UsersCreate {
+	_c.mutation.SetPasswordHash(v)
+	return _c
+}
+
 // SetStatus sets the "status" field.
 func (_c *UsersCreate) SetStatus(v string) *UsersCreate {
 	_c.mutation.SetStatus(v)
@@ -166,6 +172,9 @@ func (_c *UsersCreate) check() error {
 	if _, ok := _c.mutation.DisplayName(); !ok {
 		return &ValidationError{Name: "display_name", err: errors.New(`ent: missing required field "Users.display_name"`)}
 	}
+	if _, ok := _c.mutation.PasswordHash(); !ok {
+		return &ValidationError{Name: "password_hash", err: errors.New(`ent: missing required field "Users.password_hash"`)}
+	}
 	if _, ok := _c.mutation.Status(); !ok {
 		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "Users.status"`)}
 	}
@@ -217,6 +226,10 @@ func (_c *UsersCreate) createSpec() (*Users, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.DisplayName(); ok {
 		_spec.SetField(users.FieldDisplayName, field.TypeString, value)
 		_node.DisplayName = value
+	}
+	if value, ok := _c.mutation.PasswordHash(); ok {
+		_spec.SetField(users.FieldPasswordHash, field.TypeString, value)
+		_node.PasswordHash = value
 	}
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(users.FieldStatus, field.TypeString, value)

@@ -114,8 +114,9 @@ func TestUsersRepositoryRoundTrip(t *testing.T) {
 	email := uniqueEmail("ada")
 
 	created, err := repository.Create(ctx, CreateUserInput{
-		Email:       email,
-		DisplayName: "Ada Lovelace",
+		Email:        email,
+		DisplayName:  "Ada Lovelace",
+		PasswordHash: "hash",
 	})
 	if err != nil {
 		t.Fatalf("create user: %v", err)
@@ -176,16 +177,18 @@ func TestUsersRepositoryRejectsDuplicateEmail(t *testing.T) {
 	email := uniqueEmail("duplicate")
 
 	_, err := repository.Create(ctx, CreateUserInput{
-		Email:       email,
-		DisplayName: "First",
+		Email:        email,
+		DisplayName:  "First",
+		PasswordHash: "hash",
 	})
 	if err != nil {
 		t.Fatalf("create user: %v", err)
 	}
 
 	_, err = repository.Create(ctx, CreateUserInput{
-		Email:       email,
-		DisplayName: "Second",
+		Email:        email,
+		DisplayName:  "Second",
+		PasswordHash: "hash",
 	})
 	if err == nil {
 		t.Fatal("expected a conflict error")
@@ -232,8 +235,9 @@ func TestUsersRepositoryListsAndCounts(t *testing.T) {
 	repository := NewUsersRepository(client)
 
 	_, err := repository.Create(ctx, CreateUserInput{
-		Email:       uniqueEmail("listed"),
-		DisplayName: "Listed",
+		Email:        uniqueEmail("listed"),
+		DisplayName:  "Listed",
+		PasswordHash: "hash",
 	})
 	if err != nil {
 		t.Fatalf("create user: %v", err)

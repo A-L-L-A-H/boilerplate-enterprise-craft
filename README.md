@@ -143,6 +143,29 @@ make db-generate   # regenerate the ORM adapters from the declaration
 make db-lint       # assert no hand-written SQL
 ```
 
+## Authentication
+
+Every route except the probes requires a stateless bearer token, verified
+against the identity provider's JWKS endpoint. No service holds a signing
+key and no service shares a session.
+
+The contract lives in `packages/auth-core/` and is implemented four times,
+once per runtime, so the same token is accepted everywhere and the same
+refusal is reported everywhere. The scope a route needs comes from the
+shared catalogue, so the rules cannot drift between the services.
+
+```bash
+curl -sS -X POST http://localhost:8090/v1/auth/login \
+  -H 'content-type: application/json' \
+  -d '{"email":"admin@craft.local","password":"<the password>"}'
+
+curl -sS http://localhost:8090/v1/users \
+  -H "authorization: Bearer <the access token>"
+```
+
+See [`docs/authentication.md`](docs/authentication.md) for the contract,
+the roles and the scopes.
+
 ## Observability
 
 Every service emits structured JSON logs and OpenTelemetry traces with W3C

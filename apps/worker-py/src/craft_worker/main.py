@@ -9,6 +9,7 @@ from typing import Any
 from fastapi import FastAPI
 from opentelemetry.sdk.trace import TracerProvider
 
+from craft_worker.auth.middleware import AuthMiddleware, auth_configured, build_guard
 from craft_worker.config import load_config
 from craft_worker.logging import configure_logging, get_logger
 from craft_worker.telemetry import configure_telemetry, shutdown_telemetry
@@ -47,6 +48,15 @@ def create_app() -> FastAPI:
         version=config.service_version,
         lifespan=lifespan,
     )
+
+    # The authentication middleware is applied when the identity provider
+    # is configured. A deployment without it runs open, which is only
+    # appropriate for a local development stack.
+    if auth_configured():
+        application.add_middleware(AuthMiddleware, guard=build_guard())
+        logger.info("authentication is enabled")
+    else:
+        logger.warning("AUTH_JWKS_URI is not set, the service accepts every request")
     application.state.tracer_provider = provider
     application.state.service_name = config.service_name
     application.state.service_version = config.service_version

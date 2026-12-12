@@ -371,7 +371,11 @@ pub struct Issue {
 
 impl fmt::Display for Issue {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let path = if self.path.is_empty() { "(root)" } else { &self.path };
+        let path = if self.path.is_empty() {
+            "(root)"
+        } else {
+            &self.path
+        };
         write!(f, "  - {path}: {} [{}]", self.message, self.rule)
     }
 }
@@ -735,8 +739,8 @@ impl Manifest {
 
 /// Parse and validate a YAML manifest.
 pub fn parse_manifest(source: &str) -> Result<Manifest, ManifestError> {
-    let manifest: Manifest = serde_norway::from_str(source)
-        .map_err(|error| ManifestError::Parse(error.to_string()))?;
+    let manifest: Manifest =
+        serde_norway::from_str(source).map_err(|error| ManifestError::Parse(error.to_string()))?;
 
     let issues = manifest.validate();
     if !issues.is_empty() {
@@ -791,7 +795,11 @@ mod tests {
         subject.requires = vec!["users".into()];
 
         let issues = subject.validate();
-        assert!(issues.iter().any(|issue| issue.rule == "requires.selfReference"));
+        assert!(
+            issues
+                .iter()
+                .any(|issue| issue.rule == "requires.selfReference")
+        );
     }
 
     #[test]
@@ -815,7 +823,11 @@ mod tests {
         ];
 
         let issues = subject.validate();
-        assert!(issues.iter().any(|issue| issue.rule == "routes.uniqueItems"));
+        assert!(
+            issues
+                .iter()
+                .any(|issue| issue.rule == "routes.uniqueItems")
+        );
     }
 
     #[test]

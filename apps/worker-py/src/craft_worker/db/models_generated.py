@@ -25,6 +25,7 @@ class Users(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, nullable=False, server_default=func.gen_random_uuid(), default=uuid.uuid4)
     email: Mapped[str] = mapped_column(nullable=False, unique=True)
     display_name: Mapped[str] = mapped_column(nullable=False)
+    password_hash: Mapped[str] = mapped_column(nullable=False)
     status: Mapped[str] = mapped_column(nullable=False, default="active")
     roles: Mapped[dict[str, object] | None] = mapped_column(JSONB, default=[])
     metadata_: Mapped[dict[str, object] | None] = mapped_column("metadata", JSONB)
@@ -34,4 +35,22 @@ class Users(Base):
     __table_args__ = (
         Index("users_status_idx", "status"),
         Index("users_created_at_idx", "created_at"),
+    )
+
+class RefreshTokens(Base):
+    """Refresh tokens, stored hashed so a database leak does not expose them."""
+
+    __tablename__ = "refresh_tokens"
+    __table_args__ = {"schema": "craft"}
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, nullable=False, server_default=func.gen_random_uuid(), default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    token_hash: Mapped[str] = mapped_column(nullable=False, unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+    __table_args__ = (
+        Index("refresh_tokens_user_id_idx", "user_id"),
+        Index("refresh_tokens_expires_at_idx", "expires_at"),
     )

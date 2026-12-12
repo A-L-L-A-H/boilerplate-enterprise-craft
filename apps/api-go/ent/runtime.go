@@ -5,6 +5,7 @@ package ent
 import (
 	"time"
 
+	"github.com/craft/mono/apps/api-go/ent/refreshtokens"
 	"github.com/craft/mono/apps/api-go/ent/schema"
 	"github.com/craft/mono/apps/api-go/ent/users"
 	"github.com/google/uuid"
@@ -14,22 +15,32 @@ import (
 // (default values, validators, hooks and policies) and stitches it
 // to their package variables.
 func init() {
+	refreshtokensFields := schema.RefreshTokens{}.Fields()
+	_ = refreshtokensFields
+	// refreshtokensDescCreatedAt is the schema descriptor for created_at field.
+	refreshtokensDescCreatedAt := refreshtokensFields[5].Descriptor()
+	// refreshtokens.DefaultCreatedAt holds the default value on creation for the created_at field.
+	refreshtokens.DefaultCreatedAt = refreshtokensDescCreatedAt.Default.(func() time.Time)
+	// refreshtokensDescID is the schema descriptor for id field.
+	refreshtokensDescID := refreshtokensFields[0].Descriptor()
+	// refreshtokens.DefaultID holds the default value on creation for the id field.
+	refreshtokens.DefaultID = refreshtokensDescID.Default.(func() uuid.UUID)
 	usersFields := schema.Users{}.Fields()
 	_ = usersFields
 	// usersDescStatus is the schema descriptor for status field.
-	usersDescStatus := usersFields[3].Descriptor()
+	usersDescStatus := usersFields[4].Descriptor()
 	// users.DefaultStatus holds the default value on creation for the status field.
 	users.DefaultStatus = usersDescStatus.Default.(string)
 	// usersDescRoles is the schema descriptor for roles field.
-	usersDescRoles := usersFields[4].Descriptor()
+	usersDescRoles := usersFields[5].Descriptor()
 	// users.DefaultRoles holds the default value on creation for the roles field.
 	users.DefaultRoles = usersDescRoles.Default.(map[string]interface{})
 	// usersDescCreatedAt is the schema descriptor for created_at field.
-	usersDescCreatedAt := usersFields[6].Descriptor()
+	usersDescCreatedAt := usersFields[7].Descriptor()
 	// users.DefaultCreatedAt holds the default value on creation for the created_at field.
 	users.DefaultCreatedAt = usersDescCreatedAt.Default.(func() time.Time)
 	// usersDescUpdatedAt is the schema descriptor for updated_at field.
-	usersDescUpdatedAt := usersFields[7].Descriptor()
+	usersDescUpdatedAt := usersFields[8].Descriptor()
 	// users.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	users.DefaultUpdatedAt = usersDescUpdatedAt.Default.(func() time.Time)
 	// usersDescID is the schema descriptor for id field.

@@ -7,6 +7,7 @@ use axum::{
     routing::{get, post},
 };
 
+use crate::auth::{AuthFailureReason, AuthGuard, GuardResult};
 use crate::domain::{CreateUserRequest, ErrorResponse, Health, HealthStatus, User};
 
 /// Shared state passed to every handler.
@@ -29,6 +30,92 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/users", post(create_user).get(list_users))
         .route("/v1/users/{id}", get(get_user).delete(delete_user))
         .with_state(state)
+}
+
+/// Build the router with the authentication middleware applied.
+///
+/// Every route except the probes requires a valid access token, and the
+/// scopes the route needs are checked before the handler runs.
+pub fn authenticated_router(state: AppState, guard: AuthGuard) -> Router {
+    let open = Router::new()
+        .route("/healthz", get(liveness))
+        .route("/readyz", get(readiness))
+        .with_state(state.clone());
+
+    let protected = Router::new()
+        .route("/v1/users", post(create_user).get(list_users))
+        .route("/v1/users/{id}", get(get_user).delete(delete_user))
+        .route_layer(axum::middleware::from_fn_with_state(
+            guard,
+            |State(mut guard): axum::extract::State<AuthGuard>,
+             request: axum::extract::Request,
+             next: axum::middleware::Next| async move {
+                let method = request.method().as_str().to_owned();
+                let path = request.uri().path().to_owned();
+
+                let header = request
+                    .headers()
+                    .get("authorization")
+                    .and_then(|value| value.to_str().ok());
+
+                match guard.authenticate(header, &method, &path).await {
+                    GuardResult::Allowed { .. } => next.run(request).await,
+                    GuardResult::RateLimited { rate_limit } => {
+                        let seconds = rate_limit.retry_after_ms / 1000 + 1;
+
+                        json_response(
+                            axum::http::StatusCode::TOO_MANY_REQUESTS,
+                            &serde_json::json!({
+                                "statusCode": 429,
+                                "code": "rate_limited",
+                                "message": "The request rate limit has been exceeded.",
+                                "retryAfterSeconds": seconds,
+                            }),
+                            &[("retry-after", seconds.to_string())],
+                        )
+                    }
+                    GuardResult::Refused(failure) => {
+                        let status = if failure.reason == AuthFailureReason::InsufficientScope {
+                            axum::http::StatusCode::FORBIDDEN
+                        } else {
+                            axum::http::StatusCode::UNAUTHORIZED
+                        };
+
+                        json_response(
+                            status,
+                            &serde_json::json!({
+                                "statusCode": status.as_u16(),
+                                "code": failure.reason.as_str(),
+                                "message": failure.message,
+                            }),
+                            &[],
+                        )
+                    }
+                }
+            },
+        ))
+        .with_state(state);
+
+    open.merge(protected)
+}
+
+/// Build a JSON response.
+fn json_response(
+    status: axum::http::StatusCode,
+    body: &serde_json::Value,
+    headers: &[(&str, String)],
+) -> axum::response::Response {
+    let mut response = axum::response::Response::builder()
+        .status(status)
+        .header("content-type", "application/json");
+
+    for (name, value) in headers {
+        response = response.header(*name, value);
+    }
+
+    response
+        .body(axum::body::Body::from(body.to_string()))
+        .unwrap_or_else(|_| axum::response::Response::new(axum::body::Body::empty()))
 }
 
 async fn liveness(State(state): State<AppState>) -> Json<Health> {

@@ -4,45 +4,94 @@
 
 use sea_orm::entity::prelude::*;
 
-/// The table columns.
-#[derive(Clone, Debug, PartialEq, DeriveEntityModel)]
-#[sea_orm(table_name = "users", schema_name = "craft")]
-pub struct Model {
-    /// Primary key.
-    #[sea_orm(primary_key, auto_increment = false, column_type = "Uuid")]
-    pub id: Uuid,
+/// The users entity.
+pub mod users {
+    use super::*;
 
-    /// Login address.
-    #[sea_orm(column_name = "email", unique)]
-    pub email: String,
+    /// The table columns.
+    #[derive(Clone, Debug, PartialEq, DeriveEntityModel)]
+    #[sea_orm(table_name = "users", schema_name = "craft")]
+    pub struct Model {
+        /// Primary key.
+        #[sea_orm(primary_key, auto_increment = false, column_type = "Uuid")]
+        pub id: Uuid,
 
-    /// Human-readable name.
-    #[sea_orm(column_name = "display_name")]
-    pub display_name: String,
+        /// Login address.
+        #[sea_orm(column_name = "email", unique)]
+        pub email: String,
 
-    /// One of active, suspended or deleted.
-    #[sea_orm(column_name = "status", indexed)]
-    pub status: String,
+        /// Human-readable name.
+        #[sea_orm(column_name = "display_name")]
+        pub display_name: String,
 
-    /// Roles held by the user.
-    #[sea_orm(column_name = "roles", nullable)]
-    pub roles: Json,
+        /// Argon2id hash of the password.
+        #[sea_orm(column_name = "password_hash")]
+        pub password_hash: String,
 
-    /// Free-form attributes.
-    #[sea_orm(column_name = "metadata", nullable)]
-    pub metadata: Json,
+        /// One of active, suspended or deleted.
+        #[sea_orm(column_name = "status", indexed)]
+        pub status: String,
 
-    /// Creation timestamp.
-    #[sea_orm(column_name = "created_at", column_type = "TimestampWithTimeZone", indexed)]
-    pub created_at: DateTimeWithTimeZone,
+        /// Roles held by the user.
+        #[sea_orm(column_name = "roles", nullable)]
+        pub roles: Option<Json>,
 
-    /// Last update timestamp.
-    #[sea_orm(column_name = "updated_at", column_type = "TimestampWithTimeZone")]
-    pub updated_at: DateTimeWithTimeZone,
+        /// Free-form attributes.
+        #[sea_orm(column_name = "metadata", nullable)]
+        pub metadata: Option<Json>,
+
+        /// Creation timestamp.
+        #[sea_orm(column_name = "created_at", column_type = "TimestampWithTimeZone", indexed)]
+        pub created_at: DateTimeWithTimeZone,
+
+        /// Last update timestamp.
+        #[sea_orm(column_name = "updated_at", column_type = "TimestampWithTimeZone")]
+        pub updated_at: DateTimeWithTimeZone,
+    }
+
+    /// The table relations.
+    #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
+    pub enum Relation {}
+
+    impl ActiveModelBehavior for ActiveModel {}
 }
 
-/// The table relations.
-#[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
-pub enum Relation {}
+/// The refresh_tokens entity.
+pub mod refresh_tokens {
+    use super::*;
 
-impl ActiveModelBehavior for ActiveModel {}
+    /// The table columns.
+    #[derive(Clone, Debug, PartialEq, DeriveEntityModel)]
+    #[sea_orm(table_name = "refresh_tokens", schema_name = "craft")]
+    pub struct Model {
+        /// Primary key.
+        #[sea_orm(primary_key, auto_increment = false, column_type = "Uuid")]
+        pub id: Uuid,
+
+        /// The user the token belongs to.
+        #[sea_orm(column_name = "user_id", column_type = "Uuid", indexed)]
+        pub user_id: Uuid,
+
+        /// SHA-256 hash of the token.
+        #[sea_orm(column_name = "token_hash", unique)]
+        pub token_hash: String,
+
+        /// When the token stops being usable.
+        #[sea_orm(column_name = "expires_at", column_type = "TimestampWithTimeZone", indexed)]
+        pub expires_at: DateTimeWithTimeZone,
+
+        /// When the token was revoked.
+        #[sea_orm(column_name = "revoked_at", column_type = "TimestampWithTimeZone", nullable)]
+        pub revoked_at: DateTimeWithTimeZone,
+
+        /// Creation timestamp.
+        #[sea_orm(column_name = "created_at", column_type = "TimestampWithTimeZone")]
+        pub created_at: DateTimeWithTimeZone,
+    }
+
+    /// The table relations.
+    #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
+    pub enum Relation {}
+
+    impl ActiveModelBehavior for ActiveModel {}
+}

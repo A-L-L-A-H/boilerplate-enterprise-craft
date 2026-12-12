@@ -80,9 +80,26 @@ func run() error {
 
 	handler := httpapi.NewHandler(store.NewMemoryUsers(), logger, cfg.ServiceName, cfg.ServiceVersion)
 
+	// The authentication middleware is applied when the identity provider
+	// is configured. A deployment without it runs open, which is only
+	// appropriate for a local development stack.
+	var root http.Handler = handler.Router()
+
+	if httpapi.AuthConfigured() {
+		middleware, err := httpapi.NewAuthMiddleware()
+		if err != nil {
+			return fmt.Errorf("build the authentication middleware: %w", err)
+		}
+
+		root = httpapi.AuthenticatedRouter(handler, middleware)
+		logger.Info("authentication is enabled")
+	} else {
+		logger.Warn("AUTH_JWKS_URI is not set, the service accepts every request")
+	}
+
 	server := &http.Server{
 		Addr:              cfg.Address(),
-		Handler:           otelhttp.NewHandler(handler.Router(), cfg.ServiceName),
+		Handler:           otelhttp.NewHandler(root, cfg.ServiceName),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,

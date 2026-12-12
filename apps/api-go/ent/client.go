@@ -15,6 +15,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
+	"github.com/craft/mono/apps/api-go/ent/refreshtokens"
 	"github.com/craft/mono/apps/api-go/ent/users"
 )
 
@@ -23,6 +24,8 @@ type Client struct {
 	config
 	// Schema is the client for creating, migrating and dropping schema.
 	Schema *migrate.Schema
+	// RefreshTokens is the client for interacting with the RefreshTokens builders.
+	RefreshTokens *RefreshTokensClient
 	// Users is the client for interacting with the Users builders.
 	Users *UsersClient
 }
@@ -36,6 +39,7 @@ func NewClient(opts ...Option) *Client {
 
 func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
+	c.RefreshTokens = NewRefreshTokensClient(c.config)
 	c.Users = NewUsersClient(c.config)
 }
 
@@ -127,9 +131,10 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:    ctx,
-		config: cfg,
-		Users:  NewUsersClient(cfg),
+		ctx:           ctx,
+		config:        cfg,
+		RefreshTokens: NewRefreshTokensClient(cfg),
+		Users:         NewUsersClient(cfg),
 	}, nil
 }
 
@@ -147,16 +152,17 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:    ctx,
-		config: cfg,
-		Users:  NewUsersClient(cfg),
+		ctx:           ctx,
+		config:        cfg,
+		RefreshTokens: NewRefreshTokensClient(cfg),
+		Users:         NewUsersClient(cfg),
 	}, nil
 }
 
 // Debug returns a new debug-client. It's used to get verbose logging on specific operations.
 //
 //	client.Debug().
-//		Users.
+//		RefreshTokens.
 //		Query().
 //		Count(ctx)
 func (c *Client) Debug() *Client {
@@ -178,22 +184,159 @@ func (c *Client) Close() error {
 // Use adds the mutation hooks to all the entity clients.
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
+	c.RefreshTokens.Use(hooks...)
 	c.Users.Use(hooks...)
 }
 
 // Intercept adds the query interceptors to all the entity clients.
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
+	c.RefreshTokens.Intercept(interceptors...)
 	c.Users.Intercept(interceptors...)
 }
 
 // Mutate implements the ent.Mutator interface.
 func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 	switch m := m.(type) {
+	case *RefreshTokensMutation:
+		return c.RefreshTokens.mutate(ctx, m)
 	case *UsersMutation:
 		return c.Users.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("ent: unknown mutation type %T", m)
+	}
+}
+
+// RefreshTokensClient is a client for the RefreshTokens schema.
+type RefreshTokensClient struct {
+	config
+}
+
+// NewRefreshTokensClient returns a client for the RefreshTokens from the given config.
+func NewRefreshTokensClient(c config) *RefreshTokensClient {
+	return &RefreshTokensClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `refreshtokens.Hooks(f(g(h())))`.
+func (c *RefreshTokensClient) Use(hooks ...Hook) {
+	c.hooks.RefreshTokens = append(c.hooks.RefreshTokens, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `refreshtokens.Intercept(f(g(h())))`.
+func (c *RefreshTokensClient) Intercept(interceptors ...Interceptor) {
+	c.inters.RefreshTokens = append(c.inters.RefreshTokens, interceptors...)
+}
+
+// Create returns a builder for creating a RefreshTokens entity.
+func (c *RefreshTokensClient) Create() *RefreshTokensCreate {
+	mutation := newRefreshTokensMutation(c.config, OpCreate)
+	return &RefreshTokensCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of RefreshTokens entities.
+func (c *RefreshTokensClient) CreateBulk(builders ...*RefreshTokensCreate) *RefreshTokensCreateBulk {
+	return &RefreshTokensCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *RefreshTokensClient) MapCreateBulk(slice any, setFunc func(*RefreshTokensCreate, int)) *RefreshTokensCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &RefreshTokensCreateBulk{err: fmt.Errorf("calling to RefreshTokensClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*RefreshTokensCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &RefreshTokensCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for RefreshTokens.
+func (c *RefreshTokensClient) Update() *RefreshTokensUpdate {
+	mutation := newRefreshTokensMutation(c.config, OpUpdate)
+	return &RefreshTokensUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *RefreshTokensClient) UpdateOne(_m *RefreshTokens) *RefreshTokensUpdateOne {
+	mutation := newRefreshTokensMutation(c.config, OpUpdateOne, withRefreshTokens(_m))
+	return &RefreshTokensUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *RefreshTokensClient) UpdateOneID(id uuid.UUID) *RefreshTokensUpdateOne {
+	mutation := newRefreshTokensMutation(c.config, OpUpdateOne, withRefreshTokensID(id))
+	return &RefreshTokensUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for RefreshTokens.
+func (c *RefreshTokensClient) Delete() *RefreshTokensDelete {
+	mutation := newRefreshTokensMutation(c.config, OpDelete)
+	return &RefreshTokensDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *RefreshTokensClient) DeleteOne(_m *RefreshTokens) *RefreshTokensDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *RefreshTokensClient) DeleteOneID(id uuid.UUID) *RefreshTokensDeleteOne {
+	builder := c.Delete().Where(refreshtokens.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &RefreshTokensDeleteOne{builder}
+}
+
+// Query returns a query builder for RefreshTokens.
+func (c *RefreshTokensClient) Query() *RefreshTokensQuery {
+	return &RefreshTokensQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeRefreshTokens},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a RefreshTokens entity by its id.
+func (c *RefreshTokensClient) Get(ctx context.Context, id uuid.UUID) (*RefreshTokens, error) {
+	return c.Query().Where(refreshtokens.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *RefreshTokensClient) GetX(ctx context.Context, id uuid.UUID) *RefreshTokens {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *RefreshTokensClient) Hooks() []Hook {
+	return c.hooks.RefreshTokens
+}
+
+// Interceptors returns the client interceptors.
+func (c *RefreshTokensClient) Interceptors() []Interceptor {
+	return c.inters.RefreshTokens
+}
+
+func (c *RefreshTokensClient) mutate(ctx context.Context, m *RefreshTokensMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&RefreshTokensCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&RefreshTokensUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&RefreshTokensUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&RefreshTokensDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown RefreshTokens mutation op: %q", m.Op())
 	}
 }
 
@@ -333,9 +476,9 @@ func (c *UsersClient) mutate(ctx context.Context, m *UsersMutation) (Value, erro
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		Users []ent.Hook
+		RefreshTokens, Users []ent.Hook
 	}
 	inters struct {
-		Users []ent.Interceptor
+		RefreshTokens, Users []ent.Interceptor
 	}
 )

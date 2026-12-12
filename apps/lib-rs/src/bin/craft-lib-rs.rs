@@ -1,7 +1,8 @@
 //! Binary entrypoint for the Craft Rust service.
 
 use anyhow::Context;
-use craft_lib_rs::{AppState, router, telemetry};
+use craft_lib_rs::auth::{AuthGuard, RateLimiter, TokenVerifier, load_auth_config};
+use craft_lib_rs::{AppState, authenticated_router, router, telemetry};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -31,7 +32,26 @@ async fn main() -> anyhow::Result<()> {
         "craft-lib-rs listening"
     );
 
-    axum::serve(listener, router(state))
+    // The authentication middleware is applied when the identity provider
+    // is configured. A deployment without it runs open, which is only
+    // appropriate for a local development stack.
+    let root = match load_auth_config() {
+        Ok(config) => {
+            let guard = AuthGuard::with_limiter(
+                TokenVerifier::new(config.clone()),
+                RateLimiter::new(config.rate_limit_per_minute),
+            );
+
+            tracing::info!("authentication is enabled");
+            authenticated_router(state, guard)
+        }
+        Err(error) => {
+            tracing::warn!(%error, "the identity provider is not configured, the service accepts every request");
+            router(state)
+        }
+    };
+
+    axum::serve(listener, root)
         .with_graceful_shutdown(shutdown_signal())
         .await
         .context("http server failed")?;

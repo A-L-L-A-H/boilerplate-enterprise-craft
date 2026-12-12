@@ -1,0 +1,71 @@
+{
+  "$comment": "The role and scope catalogue, shared by every runtime. A role grants a set of scopes; a scope names one permission. The platform administrator role is granted every scope, so a new scope is available to the superuser without touching the role file.",
+  "scopes": {
+    "users:read": "Read users.",
+    "users:write": "Create and update users.",
+    "users:delete": "Delete users.",
+    "platform:admin": "Administer the platform: manage roles, configuration and other tenants.",
+    "platform:read": "Read platform configuration and health.",
+    "platform:write": "Change platform configuration.",
+    "audit:read": "Read the audit trail.",
+    "audit:write": "Write to the audit trail.",
+    "metrics:read": "Read the service metrics.",
+    "jobs:read": "Read background jobs.",
+    "jobs:write": "Schedule and cancel background jobs."
+  },
+  "roles": {
+    "superuser": {
+      "description": "The platform administrator. Holds every scope.",
+      "scopes": ["*"]
+    },
+    "admin": {
+      "description": "Administers users and configuration.",
+      "scopes": [
+        "users:read",
+        "users:write",
+        "users:delete",
+        "platform:read",
+        "platform:write",
+        "audit:read",
+        "audit:write",
+        "metrics:read",
+        "jobs:read",
+        "jobs:write"
+      ]
+    },
+    "operator": {
+      "description": "Runs the platform day to day.",
+      "scopes": [
+        "users:read",
+        "platform:read",
+        "metrics:read",
+        "jobs:read",
+        "jobs:write"
+      ]
+    },
+    "auditor": {
+      "description": "Reads the audit trail and the platform state.",
+      "scopes": ["users:read", "platform:read", "audit:read", "metrics:read"]
+    },
+    "viewer": {
+      "description": "Reads the platform state.",
+      "scopes": ["users:read", "platform:read", "metrics:read"]
+    },
+    "service": {
+      "description": "A service account, used for machine-to-machine calls.",
+      "scopes": ["users:read", "platform:read", "metrics:read"]
+    }
+  },
+  "routeScopes": {
+    "$comment": "The scopes each route requires. The paths follow the public OpenAPI contract.",
+    "GET /v1/users": ["users:read"],
+    "POST /v1/users": ["users:write"],
+    "GET /v1/users/{id}": ["users:read"],
+    "DELETE /v1/users/{id}": ["users:delete"],
+    "POST /v1/auth/login": [],
+    "POST /v1/auth/refresh": [],
+    "POST /v1/auth/logout": [],
+    "GET /v1/auth/me": [],
+    "GET /v1/workers": ["users:read"]
+  }
+}

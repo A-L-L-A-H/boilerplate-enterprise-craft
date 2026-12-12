@@ -24,6 +24,8 @@ type Users struct {
 	Email string `json:"email,omitempty"`
 	// Human-readable name.
 	DisplayName string `json:"display_name,omitempty"`
+	// Argon2id hash of the password.
+	PasswordHash string `json:"password_hash,omitempty"`
 	// One of active, suspended or deleted.
 	Status string `json:"status,omitempty"`
 	// Roles held by the user.
@@ -44,7 +46,7 @@ func (*Users) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case users.FieldRoles, users.FieldMetadata:
 			values[i] = new([]byte)
-		case users.FieldEmail, users.FieldDisplayName, users.FieldStatus:
+		case users.FieldEmail, users.FieldDisplayName, users.FieldPasswordHash, users.FieldStatus:
 			values[i] = new(sql.NullString)
 		case users.FieldCreatedAt, users.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -82,6 +84,12 @@ func (_m *Users) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field display_name", values[i])
 			} else if value.Valid {
 				_m.DisplayName = value.String
+			}
+		case users.FieldPasswordHash:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field password_hash", values[i])
+			} else if value.Valid {
+				_m.PasswordHash = value.String
 			}
 		case users.FieldStatus:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -158,6 +166,9 @@ func (_m *Users) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("display_name=")
 	builder.WriteString(_m.DisplayName)
+	builder.WriteString(", ")
+	builder.WriteString("password_hash=")
+	builder.WriteString(_m.PasswordHash)
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(_m.Status)

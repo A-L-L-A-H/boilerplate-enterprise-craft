@@ -4,11 +4,11 @@
 //! injection is structurally impossible.
 
 use sea_orm::{
-    ActiveModelTrait, ActiveValue::Set, ColumnTrait, DatabaseConnection, EntityTrait, PaginatorTrait,
-    QueryFilter, QueryOrder, QuerySelect,
+    ActiveModelTrait, ActiveValue::Set, ColumnTrait, DatabaseConnection, EntityTrait,
+    PaginatorTrait, QueryFilter, QueryOrder, QuerySelect,
 };
 
-use crate::db::entities_generated::{ActiveModel, Column, Entity, Model};
+use crate::db::entities_generated::users::{ActiveModel, Column, Entity, Model};
 
 /// The public representation of a user.
 #[derive(Debug, Clone, PartialEq)]
@@ -22,9 +22,9 @@ pub struct UserRecord {
     /// Account status.
     pub status: String,
     /// Roles held by the user.
-    pub roles: serde_json::Value,
+    pub roles: Option<serde_json::Value>,
     /// Free-form attributes.
-    pub metadata: serde_json::Value,
+    pub metadata: Option<serde_json::Value>,
     /// Creation timestamp.
     pub created_at: chrono::DateTime<chrono::FixedOffset>,
     /// Last update timestamp.
@@ -38,6 +38,8 @@ pub struct CreateUserInput {
     pub email: String,
     /// Human-readable name.
     pub display_name: String,
+    /// The Argon2 hash of the user's password.
+    pub password_hash: String,
     /// Account status.
     pub status: Option<String>,
     /// Roles held by the user.
@@ -83,18 +85,19 @@ impl<'a> UsersRepository<'a> {
             id: Set(uuid::Uuid::new_v4()),
             email: Set(input.email),
             display_name: Set(input.display_name),
+            password_hash: Set(input.password_hash),
             status: Set(input.status.unwrap_or_else(|| "active".to_owned())),
-            roles: Set(input.roles.unwrap_or_else(|| serde_json::json!({}))),
-            metadata: Set(input.metadata.unwrap_or_else(|| serde_json::json!({}))),
+            roles: Set(input.roles),
+            metadata: Set(input.metadata),
             created_at: Set(now),
             updated_at: Set(now),
         }
         .insert(self.connection)
         .await
-            .map_err(|error| match error {
-                sea_orm::DbErr::Query(_) => RepositoryError::Conflict,
-                other => RepositoryError::Database(other),
-            })?;
+        .map_err(|error| match error {
+            sea_orm::DbErr::Query(_) => RepositoryError::Conflict,
+            other => RepositoryError::Database(other),
+        })?;
 
         Ok(to_record(model))
     }

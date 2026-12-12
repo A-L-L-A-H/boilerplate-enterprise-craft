@@ -184,7 +184,11 @@ impl fmt::Display for RegistryError {
                 Ok(())
             }
             RegistryError::DependencyCycle(cycle) => {
-                write!(f, "module dependency cycle detected: {}", cycle.join(" -> "))
+                write!(
+                    f,
+                    "module dependency cycle detected: {}",
+                    cycle.join(" -> ")
+                )
             }
             RegistryError::DuplicateTable(name) => {
                 write!(f, "table \"{name}\" is declared more than once")
@@ -492,7 +496,9 @@ mod tests {
         let mut registry = Registry::new();
         let mut definition = Definition::new(manifest("users", &[]));
         definition.routes.insert("/".to_owned(), Box::new(Echo));
-        definition.routes.insert("/42".to_owned(), Box::new(Specific));
+        definition
+            .routes
+            .insert("/42".to_owned(), Box::new(Specific));
         registry.register(definition).expect("register users");
 
         let (handler, registered) = registry.match_route("/users/42").expect("match");

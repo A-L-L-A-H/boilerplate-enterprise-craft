@@ -1,0 +1,359 @@
+# The alerting rules, generated from the declared objectives.
+# Run 'make observability-generate' after changing the objectives.
+groups:
+  - name: craft-slo
+    rules:
+      # api-ts: the availability objective is 99.900% over 30d.
+      - alert: api-ts AvailabilityBudgetBurn
+        expr: |
+          (
+            sum by (service) (rate(http_requests_total{service="api-ts",code=~"5.."}[1h]))
+            /
+            sum by (service) (rate(http_requests_total{service="api-ts"}[1h]))
+          ) > 14.4 * 0.001
+          and
+          (
+            sum by (service) (rate(http_requests_total{service="api-ts",code=~"5.."}[30d]))
+            /
+            sum by (service) (rate(http_requests_total{service="api-ts"}[30d]))
+          ) > 14.4 * 0.001
+        for: 2m
+        labels:
+          severity: page
+          service: api-ts
+          module: users
+          slo: availability
+        annotations:
+          summary: "api-ts is burning its error budget quickly."
+          description: "The error rate of api-ts is consuming the availability budget more than 14.4 times faster than allowed. The objective is 99.900% over 30d."
+      - alert: api-ts AvailabilityBudgetBurnSlow
+        expr: |
+          (
+            sum by (service) (rate(http_requests_total{service="api-ts",code=~"5.."}[1h]))
+            /
+            sum by (service) (rate(http_requests_total{service="api-ts"}[1h]))
+          ) > 6 * 0.001
+          and
+          (
+            sum by (service) (rate(http_requests_total{service="api-ts",code=~"5.."}[30d]))
+            /
+            sum by (service) (rate(http_requests_total{service="api-ts"}[30d]))
+          ) > 6 * 0.001
+        for: 15m
+        labels:
+          severity: ticket
+          service: api-ts
+          module: users
+          slo: availability
+        annotations:
+          summary: "api-ts is burning its error budget."
+          description: "The error rate of api-ts is consuming the availability budget more than 6 times faster than allowed."
+      - alert: api-ts LatencyObjectiveBreached
+        expr: |
+          (
+            histogram_quantile(
+              0.99,
+              sum by (le, service) (rate(http_request_duration_seconds_bucket{service="api-ts"}[5m]))
+            )
+          ) > 0.250
+        for: 10m
+        labels:
+          severity: ticket
+          service: api-ts
+          module: users
+          slo: latency
+        annotations:
+          summary: "api-ts is slower than its objective."
+          description: "The 99th percentile latency of api-ts is above 250ms, which is the threshold the objective allows."
+      # api-go: the availability objective is 99.900% over 30d.
+      - alert: api-go AvailabilityBudgetBurn
+        expr: |
+          (
+            sum by (service) (rate(http_requests_total{service="api-go",code=~"5.."}[1h]))
+            /
+            sum by (service) (rate(http_requests_total{service="api-go"}[1h]))
+          ) > 14.4 * 0.001
+          and
+          (
+            sum by (service) (rate(http_requests_total{service="api-go",code=~"5.."}[30d]))
+            /
+            sum by (service) (rate(http_requests_total{service="api-go"}[30d]))
+          ) > 14.4 * 0.001
+        for: 2m
+        labels:
+          severity: page
+          service: api-go
+          module: users
+          slo: availability
+        annotations:
+          summary: "api-go is burning its error budget quickly."
+          description: "The error rate of api-go is consuming the availability budget more than 14.4 times faster than allowed. The objective is 99.900% over 30d."
+      - alert: api-go AvailabilityBudgetBurnSlow
+        expr: |
+          (
+            sum by (service) (rate(http_requests_total{service="api-go",code=~"5.."}[1h]))
+            /
+            sum by (service) (rate(http_requests_total{service="api-go"}[1h]))
+          ) > 6 * 0.001
+          and
+          (
+            sum by (service) (rate(http_requests_total{service="api-go",code=~"5.."}[30d]))
+            /
+            sum by (service) (rate(http_requests_total{service="api-go"}[30d]))
+          ) > 6 * 0.001
+        for: 15m
+        labels:
+          severity: ticket
+          service: api-go
+          module: users
+          slo: availability
+        annotations:
+          summary: "api-go is burning its error budget."
+          description: "The error rate of api-go is consuming the availability budget more than 6 times faster than allowed."
+      - alert: api-go LatencyObjectiveBreached
+        expr: |
+          (
+            histogram_quantile(
+              0.99,
+              sum by (le, service) (rate(http_request_duration_seconds_bucket{service="api-go"}[5m]))
+            )
+          ) > 0.250
+        for: 10m
+        labels:
+          severity: ticket
+          service: api-go
+          module: users
+          slo: latency
+        annotations:
+          summary: "api-go is slower than its objective."
+          description: "The 99th percentile latency of api-go is above 250ms, which is the threshold the objective allows."
+      # worker-py: the availability objective is 99.900% over 30d.
+      - alert: worker-py AvailabilityBudgetBurn
+        expr: |
+          (
+            sum by (service) (rate(http_requests_total{service="worker-py",code=~"5.."}[1h]))
+            /
+            sum by (service) (rate(http_requests_total{service="worker-py"}[1h]))
+          ) > 14.4 * 0.001
+          and
+          (
+            sum by (service) (rate(http_requests_total{service="worker-py",code=~"5.."}[30d]))
+            /
+            sum by (service) (rate(http_requests_total{service="worker-py"}[30d]))
+          ) > 14.4 * 0.001
+        for: 2m
+        labels:
+          severity: page
+          service: worker-py
+          module: workers
+          slo: availability
+        annotations:
+          summary: "worker-py is burning its error budget quickly."
+          description: "The error rate of worker-py is consuming the availability budget more than 14.4 times faster than allowed. The objective is 99.900% over 30d."
+      - alert: worker-py AvailabilityBudgetBurnSlow
+        expr: |
+          (
+            sum by (service) (rate(http_requests_total{service="worker-py",code=~"5.."}[1h]))
+            /
+            sum by (service) (rate(http_requests_total{service="worker-py"}[1h]))
+          ) > 6 * 0.001
+          and
+          (
+            sum by (service) (rate(http_requests_total{service="worker-py",code=~"5.."}[30d]))
+            /
+            sum by (service) (rate(http_requests_total{service="worker-py"}[30d]))
+          ) > 6 * 0.001
+        for: 15m
+        labels:
+          severity: ticket
+          service: worker-py
+          module: workers
+          slo: availability
+        annotations:
+          summary: "worker-py is burning its error budget."
+          description: "The error rate of worker-py is consuming the availability budget more than 6 times faster than allowed."
+      - alert: worker-py LatencyObjectiveBreached
+        expr: |
+          (
+            histogram_quantile(
+              0.99,
+              sum by (le, service) (rate(http_request_duration_seconds_bucket{service="worker-py"}[5m]))
+            )
+          ) > 0.500
+        for: 10m
+        labels:
+          severity: ticket
+          service: worker-py
+          module: workers
+          slo: latency
+        annotations:
+          summary: "worker-py is slower than its objective."
+          description: "The 99th percentile latency of worker-py is above 500ms, which is the threshold the objective allows."
+      # lib-rs: the availability objective is 99.900% over 30d.
+      - alert: lib-rs AvailabilityBudgetBurn
+        expr: |
+          (
+            sum by (service) (rate(http_requests_total{service="lib-rs",code=~"5.."}[1h]))
+            /
+            sum by (service) (rate(http_requests_total{service="lib-rs"}[1h]))
+          ) > 14.4 * 0.001
+          and
+          (
+            sum by (service) (rate(http_requests_total{service="lib-rs",code=~"5.."}[30d]))
+            /
+            sum by (service) (rate(http_requests_total{service="lib-rs"}[30d]))
+          ) > 14.4 * 0.001
+        for: 2m
+        labels:
+          severity: page
+          service: lib-rs
+          module: core
+          slo: availability
+        annotations:
+          summary: "lib-rs is burning its error budget quickly."
+          description: "The error rate of lib-rs is consuming the availability budget more than 14.4 times faster than allowed. The objective is 99.900% over 30d."
+      - alert: lib-rs AvailabilityBudgetBurnSlow
+        expr: |
+          (
+            sum by (service) (rate(http_requests_total{service="lib-rs",code=~"5.."}[1h]))
+            /
+            sum by (service) (rate(http_requests_total{service="lib-rs"}[1h]))
+          ) > 6 * 0.001
+          and
+          (
+            sum by (service) (rate(http_requests_total{service="lib-rs",code=~"5.."}[30d]))
+            /
+            sum by (service) (rate(http_requests_total{service="lib-rs"}[30d]))
+          ) > 6 * 0.001
+        for: 15m
+        labels:
+          severity: ticket
+          service: lib-rs
+          module: core
+          slo: availability
+        annotations:
+          summary: "lib-rs is burning its error budget."
+          description: "The error rate of lib-rs is consuming the availability budget more than 6 times faster than allowed."
+      - alert: lib-rs LatencyObjectiveBreached
+        expr: |
+          (
+            histogram_quantile(
+              0.99,
+              sum by (le, service) (rate(http_request_duration_seconds_bucket{service="lib-rs"}[5m]))
+            )
+          ) > 0.250
+        for: 10m
+        labels:
+          severity: ticket
+          service: lib-rs
+          module: core
+          slo: latency
+        annotations:
+          summary: "lib-rs is slower than its objective."
+          description: "The 99th percentile latency of lib-rs is above 250ms, which is the threshold the objective allows."
+      # auth: the availability objective is 99.950% over 30d.
+      - alert: auth AvailabilityBudgetBurn
+        expr: |
+          (
+            sum by (service) (rate(http_requests_total{service="auth",code=~"5.."}[1h]))
+            /
+            sum by (service) (rate(http_requests_total{service="auth"}[1h]))
+          ) > 14.4 * 0.0005
+          and
+          (
+            sum by (service) (rate(http_requests_total{service="auth",code=~"5.."}[30d]))
+            /
+            sum by (service) (rate(http_requests_total{service="auth"}[30d]))
+          ) > 14.4 * 0.0005
+        for: 2m
+        labels:
+          severity: page
+          service: auth
+          module: identity
+          slo: availability
+        annotations:
+          summary: "auth is burning its error budget quickly."
+          description: "The error rate of auth is consuming the availability budget more than 14.4 times faster than allowed. The objective is 99.950% over 30d."
+      - alert: auth AvailabilityBudgetBurnSlow
+        expr: |
+          (
+            sum by (service) (rate(http_requests_total{service="auth",code=~"5.."}[1h]))
+            /
+            sum by (service) (rate(http_requests_total{service="auth"}[1h]))
+          ) > 6 * 0.0005
+          and
+          (
+            sum by (service) (rate(http_requests_total{service="auth",code=~"5.."}[30d]))
+            /
+            sum by (service) (rate(http_requests_total{service="auth"}[30d]))
+          ) > 6 * 0.0005
+        for: 15m
+        labels:
+          severity: ticket
+          service: auth
+          module: identity
+          slo: availability
+        annotations:
+          summary: "auth is burning its error budget."
+          description: "The error rate of auth is consuming the availability budget more than 6 times faster than allowed."
+      - alert: auth LatencyObjectiveBreached
+        expr: |
+          (
+            histogram_quantile(
+              0.99,
+              sum by (le, service) (rate(http_request_duration_seconds_bucket{service="auth"}[5m]))
+            )
+          ) > 0.100
+        for: 10m
+        labels:
+          severity: ticket
+          service: auth
+          module: identity
+          slo: latency
+        annotations:
+          summary: "auth is slower than its objective."
+          description: "The 99th percentile latency of auth is above 100ms, which is the threshold the objective allows."
+  - name: craft-platform
+    rules:
+      # The rules that watch the platform rather than one service.
+      - alert: ServiceDown
+        expr: up{job=~"api-ts|api-go|worker-py|lib-rs|auth"} == 0
+        for: 2m
+        labels:
+          severity: page
+        annotations:
+          summary: "{{ $labels.job }} is not serving traffic."
+          description: "The service has been unreachable for more than two minutes."
+      - alert: ErrorBudgetExhausted
+        expr: |
+          (
+            sum by (service) (rate(http_requests_total{code=~"5.."}[30d]))
+            /
+            sum by (service) (rate(http_requests_total[30d]))
+          ) > 1
+        for: 1h
+        labels:
+          severity: page
+        annotations:
+          summary: "{{ $labels.service }} has exhausted its error budget."
+          description: "The availability objective for this service can no longer be met for the period."
+      - alert: AuthenticationFailuresSpiking
+        expr: |
+          sum by (service) (rate(http_requests_total{code="401"}[5m]))
+          /
+          sum by (service) (rate(http_requests_total[5m]))
+          > 0.2
+        for: 5m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "{{ $labels.service }} is refusing many requests."
+          description: "More than a fifth of the requests were refused with 401, which usually means a credential or a key rotation problem."
+      - alert: DatabaseUnreachable
+        expr: pg_up == 0
+        for: 1m
+        labels:
+          severity: page
+        annotations:
+          summary: "The database is unreachable."
+          description: "The services cannot reach the database, so every request that needs data will fail."

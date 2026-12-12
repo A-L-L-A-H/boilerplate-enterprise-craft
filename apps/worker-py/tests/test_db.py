@@ -80,8 +80,7 @@ async def test_reconcile_creates_the_declared_columns(engine: AsyncEngine) -> No
     async with engine.connect() as connection:
         result = await connection.execute(
             text(
-                "SELECT column_name FROM information_schema.columns "
-                "WHERE table_name = 'users'",
+                "SELECT column_name FROM information_schema.columns WHERE table_name = 'users'",
             ),
         )
         columns = {row[0] for row in result.fetchall()}
@@ -109,7 +108,7 @@ async def test_repository_round_trip(session) -> None:
     email = unique_email("ada")
 
     created = await repository.create(
-        CreateUserInput(email=email, display_name="Ada Lovelace"),
+        CreateUserInput(email=email, display_name="Ada Lovelace", password_hash="hash"),
     )
 
     assert created.id
@@ -125,7 +124,11 @@ async def test_repository_keeps_data_across_a_reconnect(engine: AsyncEngine) -> 
     async with session_scope(engine) as active:
         repository = UsersRepository(active)
         created = await repository.create(
-            CreateUserInput(email=unique_email("grace"), display_name="Grace Hopper"),
+            CreateUserInput(
+                email=unique_email("grace"),
+                display_name="Grace Hopper",
+                password_hash="hash",
+            ),
         )
 
     # A second engine stands in for a restarted process.
@@ -144,10 +147,14 @@ async def test_repository_rejects_a_duplicate_email(session) -> None:
 
     email = unique_email("duplicate")
 
-    await repository.create(CreateUserInput(email=email, display_name="First"))
+    await repository.create(
+        CreateUserInput(email=email, display_name="First", password_hash="hash")
+    )
 
     with pytest.raises(UserConflictError):
-        await repository.create(CreateUserInput(email=email, display_name="Second"))
+        await repository.create(
+            CreateUserInput(email=email, display_name="Second", password_hash="hash")
+        )
 
     # The failed insert leaves the session needing a rollback, which the
     # caller owns.
@@ -158,7 +165,11 @@ async def test_repository_updates_and_deletes(session) -> None:
     repository = UsersRepository(session)
 
     created = await repository.create(
-        CreateUserInput(email=unique_email("mutable"), display_name="Before"),
+        CreateUserInput(
+            email=unique_email("mutable"),
+            display_name="Before",
+            password_hash="hash",
+        ),
     )
 
     updated = await repository.update_display_name(created.id, "After")
@@ -172,7 +183,9 @@ async def test_repository_updates_and_deletes(session) -> None:
 async def test_repository_lists_and_counts(session) -> None:
     repository = UsersRepository(session)
 
-    await repository.create(CreateUserInput(email=unique_email("listed"), display_name="Listed"))
+    await repository.create(
+        CreateUserInput(email=unique_email("listed"), display_name="Listed", password_hash="hash")
+    )
 
     users = await repository.list(limit=100)
     assert len(users) > 0

@@ -9,6 +9,7 @@ FROM rust:1.100.1-bookworm AS deps
 WORKDIR /src
 
 COPY Cargo.toml Cargo.lock ./
+COPY packages/auth-core/roles.json packages/auth-core/
 COPY apps/lib-rs/Cargo.toml apps/lib-rs/
 
 RUN mkdir -p apps/lib-rs/src/bin \
@@ -20,8 +21,12 @@ RUN mkdir -p apps/lib-rs/src/bin \
 FROM rust:1.100.1-bookworm AS builder
 
 # The runtime stage is distroless/static, so the binary is linked against
-# musl and carries no dynamic dependencies.
-RUN rustup target add x86_64-unknown-linux-musl
+# musl and carries no dynamic dependencies. The musl toolchain is needed
+# for the crates with native code.
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends musl-tools \
+    && rm -rf /var/lib/apt/lists/* \
+    && rustup target add x86_64-unknown-linux-musl
 
 WORKDIR /src
 

@@ -19,8 +19,10 @@ export interface UserRecord {
 export interface CreateUserInput {
   email: string;
   displayName: string;
+  /** The Argon2 hash of the user's password. */
+  passwordHash: string;
   status?: string;
-  roles?: string[];
+  roles?: Record<string, unknown>;
   metadata?: Record<string, unknown>;
 }
 
@@ -41,6 +43,7 @@ export class UsersRepository {
         id: crypto.randomUUID(),
         email: input.email,
         display_name: input.displayName,
+        password_hash: input.passwordHash,
         status: input.status ?? "active",
         roles: input.roles ?? {},
         metadata: input.metadata ?? null,

@@ -46,7 +46,7 @@ pub async fn reconcile(connection: &DatabaseConnection) -> Result<(), sea_orm::D
 
     // `if_not_exists` keeps the reconciliation safe to run on every boot,
     // not only the first one.
-    let mut table = schema.create_table_from_entity(entities_generated::Entity);
+    let mut table = schema.create_table_from_entity(entities_generated::users::Entity);
     table.if_not_exists();
 
     let sql = table.to_string(sea_orm::sea_query::PostgresQueryBuilder);
@@ -56,9 +56,8 @@ pub async fn reconcile(connection: &DatabaseConnection) -> Result<(), sea_orm::D
     // ORM's own naming, so every runtime creates the same index names.
     for index in declared_indexes() {
         let column = index_column(&index);
-        let sql = format!(
-            r#"CREATE INDEX IF NOT EXISTS "{index}" ON "{SCHEMA}"."users" ("{column}")"#
-        );
+        let sql =
+            format!(r#"CREATE INDEX IF NOT EXISTS "{index}" ON "{SCHEMA}"."users" ("{column}")"#);
         connection.execute_unprepared(sql.as_str()).await?;
     }
 
@@ -70,7 +69,10 @@ pub async fn reconcile(connection: &DatabaseConnection) -> Result<(), sea_orm::D
 /// The names match the shared declaration, so all four runtimes create the
 /// same index names on the same table.
 fn declared_indexes() -> Vec<String> {
-    vec!["users_status_idx".to_owned(), "users_created_at_idx".to_owned()]
+    vec![
+        "users_status_idx".to_owned(),
+        "users_created_at_idx".to_owned(),
+    ]
 }
 
 /// The column an index covers.

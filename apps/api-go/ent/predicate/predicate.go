@@ -6,5 +6,8 @@ import (
 	"entgo.io/ent/dialect/sql"
 )
 
+// RefreshTokens is the predicate function for refreshtokens builders.
+type RefreshTokens func(*sql.Selector)
+
 // Users is the predicate function for users builders.
 type Users func(*sql.Selector)
