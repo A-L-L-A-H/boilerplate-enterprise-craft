@@ -29,7 +29,7 @@
     "@redocly/cli": "2.91.0",
     "@types/node": "26.6.12",
     "oxfmt": "0.82.0",
-    "oxlint": "1.97.0",
+    "oxlint": "1.98.0",
     "prettier": "3.10.2",
     "turbo": "2.11.14",
     "typescript": "7.0.2",
