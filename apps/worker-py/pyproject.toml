@@ -11,7 +11,7 @@ dependencies = [
     "pydantic==2.14.4",
     "opentelemetry-api==1.46.1",
     "opentelemetry-sdk==1.46.1",
-    "opentelemetry-instrumentation-fastapi==0.67b1",
+    "opentelemetry-instrumentation-fastapi==0.67b2",
     "opentelemetry-exporter-otlp-proto-http==1.46.1",
     "structlog==26.1.0",
     "pyyaml==6.0.4",
