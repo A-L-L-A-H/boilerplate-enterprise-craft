@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 
 # --- Build stage ------------------------------------------------------------
-FROM node:26.15.0-bookworm-slim AS builder
+FROM node:26.15.1-bookworm-slim AS builder
 
 WORKDIR /workspace
 
@@ -24,7 +24,7 @@ COPY apps/auth-dev/ apps/auth-dev/
 RUN pnpm --filter @craft/auth-core build
 
 # --- Runtime stage ----------------------------------------------------------
-FROM node:26.15.0-bookworm-slim AS runtime
+FROM node:26.15.1-bookworm-slim AS runtime
 
 LABEL org.opencontainers.image.title="craft/auth-dev" \
       org.opencontainers.image.source="https://github.com/craft/mono" \

@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 
 # --- Build stage ------------------------------------------------------------
-FROM node:26.15.0-bookworm-slim AS builder
+FROM node:26.15.1-bookworm-slim AS builder
 
 ENV PNPM_HOME=/pnpm
 ENV PATH="$PNPM_HOME:$PATH"
@@ -32,7 +32,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm --filter @craft/api-ts --prod deploy /out
 
 # --- Runtime stage ----------------------------------------------------------
-FROM node:26.15.0-bookworm-slim AS runtime
+FROM node:26.15.1-bookworm-slim AS runtime
 
 LABEL org.opencontainers.image.title="craft/api-ts" \
       org.opencontainers.image.source="https://github.com/craft/mono" \
